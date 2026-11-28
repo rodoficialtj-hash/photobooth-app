@@ -6,13 +6,17 @@
   <title>Photobooth Studio</title>
   <style>
     :root {
-      --theme-bg: #dce3e8;
-      --theme-surface: rgba(255, 255, 255, 0.92);
-      --theme-soft: #eef2f5;
-      --theme-border: #cfd8df;
-      --theme-ink: #1f2428;
-      --theme-accent: #52687a;
+      --theme-bg: #f6f3ee;
+      --theme-surface: rgba(255, 253, 250, 0.94);
+      --theme-soft: #ede7df;
+      --theme-border: #dfd6cb;
+      --theme-ink: #1e2428;
+      --theme-accent: #c59b52;
       --theme-accent-contrast: #ffffff;
+      --tile-teal: #24484d;
+      --tile-ochre: #c69a4e;
+      --tile-sage: #8d9c8d;
+      --tile-sand: #dfd5c8;
       --admin-bg: #141419;
       --admin-card: #1e1e26;
     }
@@ -218,12 +222,7 @@
     .welcome-default-bg {
       position: absolute;
       inset: 0;
-      background:
-        radial-gradient(circle at 12% 14%, rgba(255,255,255,0.92) 0 65px, transparent 66px),
-        radial-gradient(circle at 88% 12%, rgba(255,255,255,0.92) 0 70px, transparent 71px),
-        radial-gradient(circle at 10% 88%, rgba(255,255,255,0.92) 0 75px, transparent 76px),
-        radial-gradient(circle at 90% 88%, rgba(255,255,255,0.92) 0 72px, transparent 73px),
-        linear-gradient(180deg, #dde4ea 0%, #cfd8df 100%);
+      background: linear-gradient(180deg, #dde4ea 0%, #cfd8df 100%);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -319,6 +318,156 @@
     }
 
     /* =========================================
+       2.5 PANTALLA INTERMEDIA DE ELECCIÓN (ESTILO EDITORIAL)
+       ========================================= */
+    #picker-screen {
+      position: relative;
+      flex-direction: column;
+      justify-content: space-between;
+      background-color: var(--theme-bg);
+      padding: 26px 32px;
+      overflow-y: auto;
+    }
+
+    .picker-top-header {
+      max-width: 980px;
+      width: 100%;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      z-index: 2;
+    }
+
+    .picker-greeting {
+      font-size: 2.3rem;
+      font-weight: 500;
+      color: var(--theme-ink);
+      line-height: 1.1;
+    }
+
+    .picker-subtitle {
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 0.98rem;
+      color: #4b555a;
+      margin-top: 6px;
+    }
+
+    .picker-accent-bar {
+      width: 46px;
+      height: 3px;
+      background: var(--theme-accent);
+      border-radius: 999px;
+      margin-top: 10px;
+    }
+
+    .picker-main-grid {
+      max-width: 980px;
+      width: 100%;
+      margin: 16px auto;
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 24px;
+      align-items: start;
+      z-index: 2;
+    }
+
+    /* Tarjetas cuadradas estilo referencia */
+    .quick-tiles-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .tiles-row-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+    }
+
+    .tiles-row-2 {
+      display: grid;
+      grid-template-columns: repeat(2, 220px);
+      justify-content: center;
+      gap: 18px;
+    }
+
+    .square-tile-btn {
+      background: transparent;
+      border: none;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      color: var(--theme-ink);
+    }
+
+    .tile-box {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      border-radius: 26px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2.2rem;
+      color: #ffffff;
+      box-shadow: 0 10px 24px rgba(20, 24, 28, 0.12);
+      transition: transform 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .square-tile-btn:active .tile-box,
+    .square-tile-btn.active .tile-box {
+      transform: scale(0.96);
+      box-shadow: 0 0 0 3px var(--theme-accent);
+    }
+
+    .tile-box.teal { background: var(--tile-teal); }
+    .tile-box.ochre { background: var(--tile-ochre); }
+    .tile-box.sage { background: var(--tile-sage); }
+    .tile-box.sand { background: var(--tile-sand); color: var(--theme-ink); }
+
+    .tile-label {
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: var(--theme-ink);
+    }
+
+    /* Panel derecho con menús desplegables de elección */
+    .picker-dropdowns-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .picker-bottom-bar {
+      max-width: 980px;
+      width: 100%;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      z-index: 2;
+      padding-top: 8px;
+    }
+
+    .landscape-silhouette {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 150px;
+      background: linear-gradient(180deg, rgba(141, 156, 141, 0) 0%, rgba(141, 156, 141, 0.22) 100%);
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    /* =========================================
        3. PANTALLA COMPLETA DE CÁMARA + MENÚS ADAPTABLES
        ========================================= */
     #booth-screen {
@@ -396,7 +545,6 @@
       transition: opacity 0.15s ease-out;
     }
 
-    /* Menús desplegables flotantes que adoptan el color de la imagen */
     .floating-menus {
       position: absolute;
       top: 20px;
@@ -415,7 +563,7 @@
       backdrop-filter: blur(10px);
       border: 1.5px solid var(--theme-border);
       border-radius: 16px;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14);
       overflow: hidden;
       transition: background-color 0.35s ease, border-color 0.35s ease;
     }
@@ -479,7 +627,7 @@
       font-weight: 700;
     }
 
-    #user-frames-gallery {
+    .user-frames-gallery {
       display: flex;
       gap: 8px;
       overflow-x: auto;
@@ -532,7 +680,6 @@
       box-shadow: 0 0 0 2px var(--theme-accent);
     }
 
-    /* Barra inferior con los tonos de la imagen de bienvenida */
     .bottom-camera-bar {
       position: absolute;
       bottom: 22px;
@@ -560,17 +707,17 @@
       font-weight: 700;
       letter-spacing: 0.5px;
       cursor: pointer;
-      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.2);
       white-space: nowrap;
     }
 
     .btn-pill-theme {
-      padding: 11px 15px;
+      padding: 11px 16px;
       border-radius: 999px;
       border: 1.5px solid var(--theme-border);
       background: var(--theme-soft);
       color: var(--theme-ink);
-      font-size: 0.84rem;
+      font-size: 0.85rem;
       font-weight: 600;
       cursor: pointer;
       white-space: nowrap;
@@ -635,7 +782,7 @@
     <div class="admin-grid">
       <div class="admin-card">
         <h3>1. Marcos PNG para Usuarios</h3>
-        <p>Sube marcos PNG transparentes para el menú desplegable de Marcos.</p>
+        <p>Sube marcos PNG transparentes para que los elijan en la pantalla previa y en la cámara.</p>
         <label class="upload-zone">
           ➕ Subir Marcos PNG
           <input type="file" id="admin-upload-frame" accept="image/png" multiple style="display:none;">
@@ -645,7 +792,7 @@
 
       <div class="admin-card">
         <h3>2. Imagen de Inicio y Colores Automáticos</h3>
-        <p>Al elegir una imagen, los menús de opciones y botones toman automáticamente sus colores.</p>
+        <p>Al elegir una imagen, los menús y botones toman automáticamente sus colores.</p>
         <label class="upload-zone">
           🖼️ Elegir Imagen de Bienvenida
           <input type="file" id="admin-upload-bg" accept="image/*" style="display:none;">
@@ -700,6 +847,107 @@
     </div>
   </div>
 
+  <!-- 2.5 PANTALLA INTERMEDIA PARA ELEGIR MARCO Y OPCIONES ANTES DE LA CÁMARA -->
+  <div id="picker-screen" class="screen">
+    <div class="landscape-silhouette"></div>
+
+    <div class="picker-top-header">
+      <div>
+        <div class="picker-greeting">Elige tu estilo.</div>
+        <div class="picker-subtitle">Selecciona un marco y tu plantilla antes de pasar a la cámara.</div>
+        <div class="picker-accent-bar"></div>
+      </div>
+      <div id="picker-summary-badge" style="font-family:system-ui,sans-serif; font-size:0.85rem; padding:8px 14px; border-radius:999px; background:var(--theme-surface); border:1.5px solid var(--theme-border);">
+        Marco: Ninguno · 1 Foto
+      </div>
+    </div>
+
+    <div class="picker-main-grid">
+      <!-- Cuadrícula de accesos rápidos estilo referencia -->
+      <div class="quick-tiles-panel">
+        <div class="tiles-row-3">
+          <button class="square-tile-btn" id="tile-open-frames" type="button">
+            <div class="tile-box teal">🖼️</div>
+            <span class="tile-label">MARCOS</span>
+          </button>
+          <button class="square-tile-btn" id="tile-open-templates" type="button">
+            <div class="tile-box ochre">🎞️</div>
+            <span class="tile-label">PLANTILLA</span>
+          </button>
+          <button class="square-tile-btn" id="tile-open-filters" type="button">
+            <div class="tile-box sage">✨</div>
+            <span class="tile-label">EFECTOS</span>
+          </button>
+        </div>
+
+        <div class="tiles-row-2">
+          <button class="square-tile-btn" id="tile-open-colors" type="button">
+            <div class="tile-box sand">🎨</div>
+            <span class="tile-label">COLORES</span>
+          </button>
+          <button class="square-tile-btn" id="tile-go-camera" type="button">
+            <div class="tile-box teal">📷</div>
+            <span class="tile-label">CÁMARA</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Menús desplegables para elegir marco, plantilla, efectos y colores -->
+      <div class="picker-dropdowns-panel">
+        <details class="menu-dropdown" id="picker-dd-frames" open>
+          <summary>🖼️ Elegir Marco</summary>
+          <div class="dropdown-body">
+            <div class="user-frames-gallery" id="picker-frames-gallery">
+              <div class="user-frame-item active" data-index="-1">Ninguno</div>
+            </div>
+          </div>
+        </details>
+
+        <details class="menu-dropdown" id="picker-dd-templates" open>
+          <summary>🎞️ Plantilla de Fotos</summary>
+          <div class="dropdown-body">
+            <div class="option-grid" id="picker-template-selector">
+              <button class="opt-pill active" data-template="single" data-photos="1" data-label="1 Foto">1 Foto</button>
+              <button class="opt-pill" data-template="strip3" data-photos="3" data-label="Tira de 3">Tira de 3</button>
+              <button class="opt-pill" data-template="strip4" data-photos="4" data-label="Tira de 4">Tira de 4</button>
+              <button class="opt-pill" data-template="grid4" data-photos="4" data-label="Cuadrícula 2×2">Cuadrícula 2×2</button>
+            </div>
+          </div>
+        </details>
+
+        <details class="menu-dropdown" id="picker-dd-filters">
+          <summary>✨ Efectos y Filtros</summary>
+          <div class="dropdown-body">
+            <div class="option-grid" id="picker-filter-selector">
+              <button class="opt-pill active" data-filter="normal">Normal</button>
+              <button class="opt-pill" data-filter="bw">B / N</button>
+              <button class="opt-pill" data-filter="sepia">Vintage</button>
+              <button class="opt-pill" data-filter="bright">Luminoso</button>
+            </div>
+          </div>
+        </details>
+
+        <details class="menu-dropdown" id="picker-dd-colors">
+          <summary>🎨 Colores de Tira</summary>
+          <div class="dropdown-body">
+            <div class="color-row" id="picker-color-selector">
+              <button class="swatch-btn active" id="picker-auto-swatch" data-bg="#ffffff" data-text="#1d2226" style="background:#ffffff;" title="Color del tema"></button>
+              <button class="swatch-btn" data-bg="#f4e6e0" data-text="#4a2c26" style="background:#f4e6e0;" title="Rubor"></button>
+              <button class="swatch-btn" data-bg="#e6ede6" data-text="#233626" style="background:#e6ede6;" title="Salvia"></button>
+              <button class="swatch-btn" data-bg="#1d1b1a" data-text="#ffffff" style="background:#1d1b1a;" title="Carbón"></button>
+              <button class="swatch-btn" data-bg="#efe8f5" data-text="#38284a" style="background:#efe8f5;" title="Lavanda"></button>
+            </div>
+          </div>
+        </details>
+      </div>
+    </div>
+
+    <div class="picker-bottom-bar">
+      <button class="btn-pill-theme" id="btn-picker-back">← Volver a Inicio</button>
+      <button class="btn-capture" id="btn-proceed-to-camera">📸 IR A LA CÁMARA</button>
+    </div>
+  </div>
+
   <!-- 3. PANTALLA COMPLETA DE CÁMARA -->
   <div id="booth-screen" class="screen">
     <video id="video" class="filter-normal" autoplay playsinline></video>
@@ -708,9 +956,17 @@
     <div id="countdown"></div>
     <div id="flash"></div>
 
-    <!-- Menús desplegables flotantes adaptados al color de la imagen -->
     <div class="floating-menus">
-      <details class="menu-dropdown" open>
+      <details class="menu-dropdown">
+        <summary>🖼️ Marcos</summary>
+        <div class="dropdown-body">
+          <div class="user-frames-gallery" id="user-frames-gallery">
+            <div class="user-frame-item active" data-index="-1">Ninguno</div>
+          </div>
+        </div>
+      </details>
+
+      <details class="menu-dropdown">
         <summary>🎞️ Plantilla de Fotos</summary>
         <div class="dropdown-body">
           <div class="option-grid" id="template-selector">
@@ -718,15 +974,6 @@
             <button class="opt-pill" data-template="strip3" data-photos="3" data-label="Tira de 3">Tira de 3</button>
             <button class="opt-pill" data-template="strip4" data-photos="4" data-label="Tira de 4">Tira de 4</button>
             <button class="opt-pill" data-template="grid4" data-photos="4" data-label="Cuadrícula 2×2">Cuadrícula 2×2</button>
-          </div>
-        </div>
-      </details>
-
-      <details class="menu-dropdown">
-        <summary>🖼️ Marcos</summary>
-        <div class="dropdown-body">
-          <div id="user-frames-gallery">
-            <div class="user-frame-item active" data-index="-1">Ninguno</div>
           </div>
         </div>
       </details>
@@ -757,9 +1004,8 @@
       </details>
     </div>
 
-    <!-- Barra inferior con botón principal de captura -->
     <div class="bottom-camera-bar">
-      <button class="btn-pill-theme" id="btn-back-welcome">← Inicio</button>
+      <button class="btn-pill-theme" id="btn-back-picker">← Marcos</button>
       <button class="btn-capture" id="btn-start">📸 TOMAR FOTO</button>
       <button class="btn-pill-theme" id="btn-switch">🔄 Cámara</button>
     </div>
@@ -808,6 +1054,25 @@
       document.getElementById(id).classList.add('active');
     }
 
+    function updatePickerSummary() {
+      const frameLabel = selectedFrameIndex >= 0 ? `Marco #${selectedFrameIndex + 1}` : 'Sin marco';
+      document.getElementById('picker-summary-badge').textContent = `${frameLabel} · ${currentTemplateLabel}`;
+      document.getElementById('status-badge').textContent = `Plantilla: ${currentTemplateLabel} · ${frameLabel}`;
+      document.getElementById('btn-start').textContent =
+        totalPhotos === 1 ? '📸 TOMAR FOTO' : `📸 TOMAR ${totalPhotos} FOTOS`;
+    }
+
+    function syncLiveFrameOverlay() {
+      const overlay = document.getElementById('live-frame-overlay');
+      if (selectedFrameIndex >= 0 && savedFrames[selectedFrameIndex]) {
+        overlay.src = savedFrames[selectedFrameIndex];
+        overlay.style.display = 'block';
+      } else {
+        overlay.style.display = 'none';
+      }
+      updatePickerSummary();
+    }
+
     const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
     function playBeep(freq = 640, duration = 0.11) {
       if (audioCtx.state === 'suspended') audioCtx.resume();
@@ -821,7 +1086,6 @@
       osc.stop(audioCtx.currentTime + duration);
     }
 
-    // Extrae automáticamente la paleta de colores de la imagen de bienvenida
     function extractAndApplyThemeFromImage(imgElement) {
       try {
         const sampleCanvas = document.createElement('canvas');
@@ -840,7 +1104,6 @@
           const lum = 0.299 * r + 0.587 * g + 0.114 * b;
           rSum += r; gSum += g; bSum += b; count++;
 
-          // Buscar tono con carácter para los botones (ni blanco puro ni negro total)
           if (lum > 35 && lum < 175 && lum < lowestLum) {
             lowestLum = lum;
             darkR = r; darkG = g; darkB = b;
@@ -852,7 +1115,6 @@
         const avgG = Math.round(gSum / count);
         const avgB = Math.round(bSum / count);
 
-        // Tonos derivados armoniosos
         const bgHex = `rgb(${avgR}, ${avgG}, ${avgB})`;
         const softR = Math.min(255, Math.round(avgR + (255 - avgR) * 0.72));
         const softG = Math.min(255, Math.round(avgG + (255 - avgG) * 0.72));
@@ -870,26 +1132,27 @@
 
         const root = document.documentElement.style;
         root.setProperty('--theme-bg', bgHex);
-        root.setProperty('--theme-surface', `rgba(${softR}, ${softG}, ${softB}, 0.93)`);
+        root.setProperty('--theme-surface', `rgba(${softR}, ${softG}, ${softB}, 0.94)`);
         root.setProperty('--theme-soft', softHex);
         root.setProperty('--theme-border', borderHex);
         root.setProperty('--theme-ink', '#1d2226');
         root.setProperty('--theme-accent', accentHex);
         root.setProperty('--theme-accent-contrast', accentContrast);
 
-        // Actualizar vista previa en Admin y el primer color de tira
         document.getElementById('dot-bg').style.background = bgHex;
         document.getElementById('dot-soft').style.background = softHex;
         document.getElementById('dot-accent').style.background = accentHex;
 
-        const autoSwatch = document.getElementById('auto-swatch-btn');
-        autoSwatch.dataset.bg = softHex;
-        autoSwatch.dataset.text = '#1d2226';
-        autoSwatch.style.background = softHex;
-        if (autoSwatch.classList.contains('active')) {
-          frameBg = softHex;
-          frameText = '#1d2226';
-        }
+        [document.getElementById('auto-swatch-btn'), document.getElementById('picker-auto-swatch')].forEach(sw => {
+          if (!sw) return;
+          sw.dataset.bg = softHex;
+          sw.dataset.text = '#1d2226';
+          sw.style.background = softHex;
+          if (sw.classList.contains('active')) {
+            frameBg = softHex;
+            frameText = '#1d2226';
+          }
+        });
       } catch (e) {
         console.warn('No se pudo extraer paleta:', e);
       }
@@ -906,9 +1169,9 @@
       } else {
         heroImg.style.display = 'none';
         fallbackBg.style.display = 'flex';
-        document.getElementById('dot-bg').style.background = '#dce3e8';
-        document.getElementById('dot-soft').style.background = '#eef2f5';
-        document.getElementById('dot-accent').style.background = '#52687a';
+        document.getElementById('dot-bg').style.background = '#f6f3ee';
+        document.getElementById('dot-soft').style.background = '#ede7df';
+        document.getElementById('dot-accent').style.background = '#c59b52';
       }
     }
 
@@ -919,7 +1182,7 @@
         await fontFace.load();
         document.fonts.add(fontFace);
         customFontName = 'BoothCustomFont';
-        document.querySelectorAll('#welcome-screen, #welcome-screen *').forEach(el => {
+        document.querySelectorAll('#welcome-screen, #welcome-screen *, #picker-screen, #picker-screen *').forEach(el => {
           el.style.fontFamily = customFontName;
         });
         document.getElementById('font-status').textContent = 'Fuente personalizada activa ✅';
@@ -934,8 +1197,12 @@
     function renderFrames() {
       const adminList = document.getElementById('frames-list');
       const userGallery = document.getElementById('user-frames-gallery');
+      const pickerGallery = document.getElementById('picker-frames-gallery');
+
       adminList.innerHTML = '';
-      userGallery.innerHTML = `<div class="user-frame-item active" data-index="-1">Ninguno</div>`;
+      const emptyItemHtml = `<div class="user-frame-item ${selectedFrameIndex === -1 ? 'active' : ''}" data-index="-1">Ninguno</div>`;
+      userGallery.innerHTML = emptyItemHtml;
+      pickerGallery.innerHTML = emptyItemHtml;
 
       savedFrames.forEach((src, idx) => {
         const thumb = document.createElement('div');
@@ -943,27 +1210,22 @@
         thumb.innerHTML = `<img src="${src}"><button onclick="deleteFrame(${idx})">✕</button>`;
         adminList.appendChild(thumb);
 
-        const item = document.createElement('div');
-        item.className = `user-frame-item ${selectedFrameIndex === idx ? 'active' : ''}`;
-        item.dataset.index = idx;
-        item.innerHTML = `<img src="${src}">`;
-        userGallery.appendChild(item);
+        const itemHtml = `<div class="user-frame-item ${selectedFrameIndex === idx ? 'active' : ''}" data-index="${idx}"><img src="${src}"></div>`;
+        userGallery.insertAdjacentHTML('beforeend', itemHtml);
+        pickerGallery.insertAdjacentHTML('beforeend', itemHtml);
       });
 
       document.querySelectorAll('.user-frame-item').forEach(item => {
         item.addEventListener('click', () => {
-          document.querySelectorAll('.user-frame-item').forEach(i => i.classList.remove('active'));
-          item.classList.add('active');
           selectedFrameIndex = parseInt(item.dataset.index);
-          const overlay = document.getElementById('live-frame-overlay');
-          if (selectedFrameIndex >= 0) {
-            overlay.src = savedFrames[selectedFrameIndex];
-            overlay.style.display = 'block';
-          } else {
-            overlay.style.display = 'none';
-          }
+          document.querySelectorAll('.user-frame-item').forEach(i => {
+            i.classList.toggle('active', parseInt(i.dataset.index) === selectedFrameIndex);
+          });
+          syncLiveFrameOverlay();
         });
       });
+
+      syncLiveFrameOverlay();
     }
 
     window.deleteFrame = (idx) => {
@@ -1030,6 +1292,29 @@
       else if (entered !== null) alert('PIN incorrecto');
     });
 
+    // De Bienvenida ("TAP to START") -> Pantalla Intermedia de Selección
+    document.getElementById('welcome-screen').addEventListener('click', () => {
+      showScreen('picker-screen');
+    });
+
+    document.getElementById('btn-picker-back').addEventListener('click', () => {
+      showScreen('welcome-screen');
+    });
+
+    // Atajos de tarjetas cuadradas en pantalla intermedia
+    document.getElementById('tile-open-frames').addEventListener('click', () => {
+      document.getElementById('picker-dd-frames').open = true;
+    });
+    document.getElementById('tile-open-templates').addEventListener('click', () => {
+      document.getElementById('picker-dd-templates').open = true;
+    });
+    document.getElementById('tile-open-filters').addEventListener('click', () => {
+      document.getElementById('picker-dd-filters').open = true;
+    });
+    document.getElementById('tile-open-colors').addEventListener('click', () => {
+      document.getElementById('picker-dd-colors').open = true;
+    });
+
     const video = document.getElementById('video');
     async function startCamera() {
       if (stream) stream.getTracks().forEach(t => t.stop());
@@ -1052,14 +1337,18 @@
       }
     }
 
-    document.getElementById('welcome-screen').addEventListener('click', () => {
+    function goToCameraScreen() {
+      syncLiveFrameOverlay();
       showScreen('booth-screen');
       startCamera();
-    });
+    }
 
-    document.getElementById('btn-back-welcome').addEventListener('click', () => {
+    document.getElementById('tile-go-camera').addEventListener('click', goToCameraScreen);
+    document.getElementById('btn-proceed-to-camera').addEventListener('click', goToCameraScreen);
+
+    document.getElementById('btn-back-picker').addEventListener('click', () => {
       stopCamera();
-      showScreen('welcome-screen');
+      showScreen('picker-screen');
     });
 
     document.getElementById('btn-switch').addEventListener('click', () => {
@@ -1067,35 +1356,47 @@
       startCamera();
     });
 
-    document.querySelectorAll('#template-selector .opt-pill').forEach(btn => {
+    // Sincronizar plantillas entre pantalla intermedia y cámara
+    function setTemplateSelection(template, photos, label) {
+      currentTemplate = template;
+      totalPhotos = photos;
+      currentTemplateLabel = label;
+      document.querySelectorAll('#picker-template-selector .opt-pill, #template-selector .opt-pill').forEach(b => {
+        b.classList.toggle('active', b.dataset.template === template);
+      });
+      updatePickerSummary();
+    }
+
+    document.querySelectorAll('#picker-template-selector .opt-pill, #template-selector .opt-pill').forEach(btn => {
       btn.addEventListener('click', () => {
-        document.querySelectorAll('#template-selector .opt-pill').forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
-        currentTemplate = btn.dataset.template;
-        currentTemplateLabel = btn.dataset.label;
-        totalPhotos = parseInt(btn.dataset.photos);
-        document.getElementById('btn-start').textContent =
-          totalPhotos === 1 ? '📸 TOMAR FOTO' : `📸 TOMAR ${totalPhotos} FOTOS`;
-        document.getElementById('status-badge').textContent = `Plantilla: ${currentTemplateLabel}`;
+        setTemplateSelection(btn.dataset.template, parseInt(btn.dataset.photos), btn.dataset.label);
       });
     });
 
-    document.querySelectorAll('#filter-selector .opt-pill').forEach(btn => {
-      btn.addEventListener('click', () => {
-        document.querySelectorAll('#filter-selector .opt-pill').forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
-        currentFilter = btn.dataset.filter;
-        video.className = `filter-${currentFilter}`;
+    // Sincronizar filtros
+    function setFilterSelection(filter) {
+      currentFilter = filter;
+      video.className = `filter-${currentFilter}`;
+      document.querySelectorAll('#picker-filter-selector .opt-pill, #filter-selector .opt-pill').forEach(b => {
+        b.classList.toggle('active', b.dataset.filter === filter);
       });
+    }
+
+    document.querySelectorAll('#picker-filter-selector .opt-pill, #filter-selector .opt-pill').forEach(btn => {
+      btn.addEventListener('click', () => setFilterSelection(btn.dataset.filter));
     });
 
-    document.querySelectorAll('#color-selector .swatch-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        document.querySelectorAll('#color-selector .swatch-btn').forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
-        frameBg = btn.dataset.bg;
-        frameText = btn.dataset.text;
+    // Sincronizar colores de tira
+    function setColorSelection(bg, text) {
+      frameBg = bg;
+      frameText = text;
+      document.querySelectorAll('#picker-color-selector .swatch-btn, #color-selector .swatch-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.bg === bg);
       });
+    }
+
+    document.querySelectorAll('#picker-color-selector .swatch-btn, #color-selector .swatch-btn').forEach(btn => {
+      btn.addEventListener('click', () => setColorSelection(btn.dataset.bg, btn.dataset.text));
     });
 
     const sleep = ms => new Promise(res => setTimeout(res, ms));
@@ -1150,7 +1451,7 @@
 
       generateFinalLayout(captured);
       btnStart.disabled = false;
-      statusBadge.textContent = `Plantilla: ${currentTemplateLabel}`;
+      updatePickerSummary();
     });
 
     function generateFinalLayout(photos) {
