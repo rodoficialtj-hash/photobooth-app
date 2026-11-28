@@ -7,16 +7,12 @@
   <style>
     :root {
       --theme-bg: #f6f3ee;
-      --theme-surface: rgba(255, 253, 250, 0.95);
+      --theme-surface: #fffdfa;
       --theme-soft: #ede7df;
       --theme-border: #dfd6cb;
       --theme-ink: #1e2428;
       --theme-accent: #3d4f59;
       --theme-accent-contrast: #ffffff;
-      --tile-teal: #24484d;
-      --tile-ochre: #c69a4e;
-      --tile-sage: #8d9c8d;
-      --tile-sand: #dfd5c8;
       --admin-bg: #141419;
       --admin-card: #1e1e26;
     }
@@ -29,26 +25,27 @@
       -webkit-tap-highlight-color: transparent;
     }
 
-    body {
+    html, body {
       background-color: var(--theme-bg);
       color: var(--theme-ink);
-      height: 100vh;
-      width: 100vw;
+      height: 100%;
+      width: 100%;
       overflow: hidden;
-      transition: background-color 0.35s ease, color 0.35s ease;
     }
 
-    button, summary, .user-frame-item, .upload-zone {
+    button, summary, .user-frame-item, .upload-zone, .swatch-btn {
       touch-action: manipulation;
       cursor: pointer;
     }
 
     .screen {
       display: none;
-      width: 100%;
-      height: 100%;
+      width: 100vw;
+      height: 100vh;
     }
-    .screen.active { display: flex; }
+    .screen.active {
+      display: flex;
+    }
 
     /* =========================================
        1. ADMINISTRADOR
@@ -57,8 +54,8 @@
       flex-direction: column;
       background: var(--admin-bg);
       color: #ffffff;
-      padding: 24px;
-      gap: 20px;
+      padding: 22px;
+      gap: 18px;
       overflow-y: auto;
     }
 
@@ -71,38 +68,38 @@
       justify-content: space-between;
       align-items: center;
       border-bottom: 1px solid #2b2b36;
-      padding-bottom: 14px;
+      padding-bottom: 12px;
       gap: 12px;
       flex-wrap: wrap;
     }
 
     .admin-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-      gap: 18px;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 16px;
     }
 
     .admin-card {
       background: var(--admin-card);
       border: 1px solid #2e2e3a;
       border-radius: 18px;
-      padding: 18px;
+      padding: 16px;
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 10px;
     }
 
-    .admin-card h3 { color: #f3b5a8; font-size: 1.05rem; }
-    .admin-card p { color: #a4a4b2; font-size: 0.85rem; }
+    .admin-card h3 { color: #f3b5a8; font-size: 1rem; }
+    .admin-card p { color: #a4a4b2; font-size: 0.84rem; }
 
     .upload-zone {
       border: 2px dashed #454556;
       border-radius: 12px;
-      padding: 14px;
+      padding: 13px;
       text-align: center;
       background: #17171e;
       color: #e4e4ec;
-      font-size: 0.9rem;
+      font-size: 0.88rem;
     }
 
     .palette-preview {
@@ -114,34 +111,34 @@
     }
 
     .palette-dot {
-      width: 22px;
-      height: 22px;
+      width: 20px;
+      height: 20px;
       border-radius: 50%;
       border: 1px solid rgba(255,255,255,0.4);
     }
 
     input[type="text"] {
       width: 100%;
-      padding: 11px 13px;
+      padding: 10px 12px;
       border-radius: 10px;
       border: 1px solid #383846;
       background: #121217;
       color: #fff;
-      font-size: 0.95rem;
+      font-size: 0.92rem;
     }
 
     #frames-list {
       display: flex;
       flex-wrap: wrap;
-      gap: 10px;
-      max-height: 160px;
+      gap: 8px;
+      max-height: 150px;
       overflow-y: auto;
     }
 
     .frame-thumb {
       position: relative;
-      width: 84px;
-      height: 64px;
+      width: 80px;
+      height: 60px;
       border-radius: 10px;
       background: #272732;
       border: 1px solid #494959;
@@ -171,10 +168,10 @@
       background: var(--theme-accent);
       color: var(--theme-accent-contrast);
       border: none;
-      padding: 14px 24px;
+      padding: 13px 22px;
       border-radius: 14px;
       font-weight: 700;
-      font-size: 1rem;
+      font-size: 0.95rem;
     }
 
     /* =========================================
@@ -186,12 +183,11 @@
       justify-content: center;
       background-color: var(--theme-bg);
       padding: 20px;
-      cursor: pointer;
     }
 
     .welcome-card-wrapper {
       position: relative;
-      height: 90vh;
+      height: 88vh;
       max-width: 92vw;
       aspect-ratio: 3 / 4;
       border-radius: 26px;
@@ -289,26 +285,32 @@
     }
 
     /* =========================================
-       2.5 PANTALLA DE ELECCIÓN (UN SOLO PANEL)
+       2.5 PANTALLA ÚNICA DE SELECCIÓN (SIN DOBLE PANEL)
        ========================================= */
     #picker-screen {
-      position: relative;
       flex-direction: column;
       justify-content: space-between;
+      align-items: center;
       background-color: var(--theme-bg);
-      padding: 24px 32px;
+      padding: 24px;
       overflow-y: auto;
     }
 
-    .picker-top-header {
-      max-width: 1020px;
+    .picker-container {
       width: 100%;
-      margin: 0 auto;
+      max-width: 680px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      margin: auto 0;
+    }
+
+    .picker-header {
       display: flex;
       justify-content: space-between;
-      align-items: flex-start;
-      gap: 16px;
-      z-index: 2;
+      align-items: flex-end;
+      gap: 12px;
+      flex-wrap: wrap;
     }
 
     .picker-greeting {
@@ -333,97 +335,28 @@
       margin-top: 10px;
     }
 
-    .picker-main-grid {
-      max-width: 1020px;
-      width: 100%;
-      margin: 14px auto;
-      display: grid;
-      grid-template-columns: 1.05fr 1.15fr;
-      gap: 24px;
-      align-items: start;
-      z-index: 2;
-    }
-
-    .quick-tiles-panel {
-      display: flex;
-      flex-direction: column;
-      gap: 16px;
-    }
-
-    .tiles-row-3 {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 14px;
-    }
-
-    .tiles-row-2 {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(130px, 210px));
-      justify-content: center;
-      gap: 18px;
-    }
-
-    .square-tile-btn {
-      background: transparent;
-      border: none;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 8px;
-      color: var(--theme-ink);
-    }
-
-    .tile-box {
-      width: 100%;
-      aspect-ratio: 1 / 1;
-      border-radius: 26px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 2.2rem;
-      color: #ffffff;
-      box-shadow: 0 10px 24px rgba(20, 24, 28, 0.12);
-      transition: transform 0.15s ease;
-    }
-
-    .square-tile-btn:active .tile-box { transform: scale(0.95); }
-    .tile-box.teal { background: var(--tile-teal); }
-    .tile-box.ochre { background: var(--tile-ochre); }
-    .tile-box.sage { background: var(--tile-sage); }
-    .tile-box.sand { background: var(--tile-sand); color: var(--theme-ink); }
-
-    .tile-label {
-      font-family: system-ui, -apple-system, sans-serif;
-      font-size: 0.78rem;
-      font-weight: 700;
-      letter-spacing: 1px;
-      text-transform: uppercase;
-      color: var(--theme-ink);
-    }
-
-    /* Panel único desplegable a la derecha */
-    .single-options-panel {
+    .single-options-card {
       background: var(--theme-surface);
       border: 1.5px solid var(--theme-border);
-      border-radius: 22px;
-      padding: 14px;
+      border-radius: 24px;
+      padding: 18px;
       display: flex;
       flex-direction: column;
-      gap: 10px;
-      box-shadow: 0 10px 26px rgba(20, 24, 28, 0.08);
+      gap: 12px;
+      box-shadow: 0 12px 30px rgba(20, 24, 28, 0.08);
     }
 
     details.menu-dropdown {
       background: var(--theme-soft);
       border: 1px solid var(--theme-border);
-      border-radius: 14px;
+      border-radius: 15px;
       overflow: hidden;
     }
 
     details.menu-dropdown summary {
       list-style: none;
-      padding: 12px 14px;
-      font-size: 0.92rem;
+      padding: 14px 16px;
+      font-size: 0.98rem;
       font-weight: 700;
       color: var(--theme-ink);
       display: flex;
@@ -431,11 +364,13 @@
       align-items: center;
     }
 
-    details.menu-dropdown summary::-webkit-details-marker { display: none; }
+    details.menu-dropdown summary::-webkit-details-marker {
+      display: none;
+    }
 
     details.menu-dropdown summary::after {
       content: "▾";
-      font-size: 1rem;
+      font-size: 1.1rem;
       color: var(--theme-accent);
       transition: transform 0.2s ease;
     }
@@ -445,54 +380,52 @@
     }
 
     .dropdown-body {
-      padding: 0 12px 12px 12px;
+      padding: 0 14px 14px 14px;
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 10px;
     }
 
     .option-grid {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
-      gap: 8px;
+      gap: 10px;
     }
 
     .opt-pill {
-      padding: 10px;
-      border-radius: 10px;
+      padding: 12px 10px;
+      border-radius: 12px;
       border: 1.5px solid var(--theme-border);
       background: #ffffff;
       color: var(--theme-ink);
-      font-size: 0.85rem;
-      font-weight: 500;
+      font-size: 0.9rem;
+      font-weight: 600;
       text-align: center;
-      transition: all 0.15s ease;
     }
 
     .opt-pill.active {
       border-color: var(--theme-accent);
       background: var(--theme-accent);
       color: var(--theme-accent-contrast);
-      font-weight: 700;
     }
 
     #picker-frames-gallery {
       display: flex;
-      gap: 8px;
+      gap: 10px;
       overflow-x: auto;
       padding-bottom: 4px;
     }
 
     .user-frame-item {
-      min-width: 72px;
-      height: 54px;
-      border-radius: 10px;
+      min-width: 82px;
+      height: 62px;
+      border-radius: 12px;
       border: 1.5px solid var(--theme-border);
       background: #ffffff;
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 0.75rem;
+      font-size: 0.82rem;
       color: var(--theme-ink);
       overflow: hidden;
       flex-shrink: 0;
@@ -512,14 +445,14 @@
 
     .color-row {
       display: flex;
-      gap: 12px;
+      gap: 14px;
       flex-wrap: wrap;
-      padding-top: 2px;
+      padding: 4px 0;
     }
 
     .swatch-btn {
-      width: 34px;
-      height: 34px;
+      width: 38px;
+      height: 38px;
       border-radius: 50%;
       border: 2px solid var(--theme-border);
     }
@@ -530,20 +463,15 @@
       box-shadow: 0 0 0 2px var(--theme-accent);
     }
 
-    .picker-bottom-bar {
-      max-width: 1020px;
-      width: 100%;
-      margin: 0 auto;
+    .picker-actions {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 14px;
-      z-index: 2;
-      padding-top: 8px;
+      gap: 12px;
     }
 
     .btn-primary-action {
-      padding: 14px 28px;
+      padding: 15px 28px;
       border-radius: 999px;
       border: none;
       background: var(--theme-accent);
@@ -554,7 +482,7 @@
     }
 
     .btn-secondary-action {
-      padding: 12px 20px;
+      padding: 13px 20px;
       border-radius: 999px;
       border: 1.5px solid var(--theme-border);
       background: var(--theme-surface);
@@ -564,12 +492,10 @@
     }
 
     /* =========================================
-       3. CÁMARA LIMPIA + BOTÓN REDONDO DE CAPTURA
+       3. CÁMARA LIMPIA SOLO CON BOTÓN REDONDO
        ========================================= */
     #booth-screen {
       position: relative;
-      width: 100vw;
-      height: 100vh;
       background: #121110;
       overflow: hidden;
     }
@@ -596,4 +522,237 @@
       object-fit: fill;
       pointer-events: none;
       display: none;
-      z-index
+      z-index: 2;
+    }
+
+    #btn-back-picker {
+      position: absolute;
+      top: 20px;
+      left: 20px;
+      z-index: 9;
+      padding: 10px 16px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      background: rgba(20, 20, 24, 0.55);
+      color: #ffffff;
+      font-size: 0.85rem;
+    }
+
+    #status-badge {
+      position: absolute;
+      top: 22px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 6;
+      background: rgba(20, 20, 24, 0.55);
+      color: #ffffff;
+      padding: 7px 18px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      white-space: nowrap;
+      pointer-events: none;
+    }
+
+    #countdown {
+      position: absolute;
+      inset: 0;
+      z-index: 7;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 9rem;
+      font-weight: 700;
+      color: #ffffff;
+      text-shadow: 0 6px 26px rgba(0, 0, 0, 0.7);
+      pointer-events: none;
+    }
+
+    #flash {
+      position: absolute;
+      inset: 0;
+      z-index: 8;
+      background: #ffffff;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.15s ease-out;
+    }
+
+    .shutter-wrapper {
+      position: absolute;
+      bottom: 28px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 9;
+    }
+
+    .btn-shutter-round {
+      width: 86px;
+      height: 86px;
+      border-radius: 50%;
+      border: 4px solid #ffffff;
+      background: var(--theme-accent);
+      color: #ffffff;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.9rem;
+    }
+
+    .btn-shutter-round:active {
+      transform: scale(0.92);
+    }
+
+    /* =========================================
+       4. RESULTADO
+       ========================================= */
+    #result-screen {
+      background: var(--theme-bg);
+      align-items: center;
+      justify-content: center;
+      gap: 28px;
+      padding: 20px;
+    }
+
+    #final-strip {
+      max-height: 88vh;
+      max-width: 60vw;
+      border-radius: 14px;
+      box-shadow: 0 14px 36px rgba(20, 24, 28, 0.2);
+    }
+
+    .result-panel {
+      width: 270px;
+      background: var(--theme-surface);
+      border: 1.5px solid var(--theme-border);
+      border-radius: 22px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .btn-ghost {
+      width: 100%;
+      padding: 11px;
+      border-radius: 12px;
+      border: 1.5px solid var(--theme-border);
+      background: var(--theme-soft);
+      color: var(--theme-ink);
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 1. ADMINISTRADOR -->
+  <div id="admin-screen" class="screen">
+    <div class="admin-header">
+      <div>
+        <h2>⚙️ Panel de Administrador</h2>
+        <p style="color:#a4a4b2; font-size:0.88rem;">Configura marcos, tipografía, imagen de inicio y textos.</p>
+      </div>
+      <button type="button" class="btn-launch" id="btn-launch-kiosk">✨ Ir a Pantalla de Inicio</button>
+    </div>
+
+    <div class="admin-grid">
+      <div class="admin-card">
+        <h3>1. Marcos PNG para Usuarios</h3>
+        <p>Sube marcos PNG transparentes para elegir antes de la cámara.</p>
+        <label class="upload-zone">
+          ➕ Subir Marcos PNG
+          <input type="file" id="admin-upload-frame" accept="image/png" multiple style="display:none;">
+        </label>
+        <div id="frames-list"></div>
+      </div>
+
+      <div class="admin-card">
+        <h3>2. Imagen de Inicio y Colores Automáticos</h3>
+        <p>Al elegir una imagen, los colores de las opciones toman sus tonos automáticamente.</p>
+        <label class="upload-zone">
+          🖼️ Elegir Imagen de Bienvenida
+          <input type="file" id="admin-upload-bg" accept="image/*" style="display:none;">
+        </label>
+
+        <div class="palette-preview">
+          <span>Paleta detectada:</span>
+          <div class="palette-dot" id="dot-bg"></div>
+          <div class="palette-dot" id="dot-soft"></div>
+          <div class="palette-dot" id="dot-accent"></div>
+        </div>
+
+        <label class="upload-zone">
+          🔤 Subir Tipografía (.ttf / .otf)
+          <input type="file" id="admin-upload-font" accept=".ttf,.otf,.woff" style="display:none;">
+        </label>
+        <span id="font-status" style="font-size:0.82rem; color:#8ce99a;">Fuente actual: Clásica Editorial</span>
+      </div>
+
+      <div class="admin-card">
+        <h3>3. Textos y Seguridad</h3>
+        <label style="font-size:0.82rem; color:#ccc;">Título en la tira / evento:</label>
+        <input type="text" id="admin-event-title" value="NUESTRO EVENTO ✨">
+
+        <label style="font-size:0.82rem; color:#ccc;">Etiqueta inferior en inicio:</label>
+        <input type="text" id="admin-welcome-sub" value="Toca la pantalla para comenzar">
+
+        <label style="font-size:0.82rem; color:#ccc;">PIN de Administrador:</label>
+        <input type="text" id="admin-pin" value="1234" maxlength="6">
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. BIENVENIDA "TAP TO START" -->
+  <div id="welcome-screen" class="screen active">
+    <button type="button" id="btn-open-admin">⚙️ Admin</button>
+    <div class="welcome-card-wrapper">
+      <img id="welcome-hero-img" alt="Fondo de bienvenida">
+      <div class="welcome-default-bg" id="welcome-default-bg">
+        <div class="post-card-frame">
+          <div class="post-inner-box"></div>
+        </div>
+      </div>
+
+      <div class="tap-overlay-text">
+        <div class="tap-word">TAP</div>
+        <div class="to-word">to</div>
+        <div class="start-word">START</div>
+      </div>
+
+      <div id="welcome-event-caption">Toca la pantalla para comenzar</div>
+    </div>
+  </div>
+
+  <!-- 2.5 PANTALLA ÚNICA DE SELECCIÓN -->
+  <div id="picker-screen" class="screen">
+    <div class="picker-container">
+      <div class="picker-header">
+        <div>
+          <div class="picker-greeting">Elige tu estilo.</div>
+          <div class="picker-subtitle">Despliega las opciones que quieras antes de pasar a la cámara.</div>
+          <div class="picker-accent-bar"></div>
+        </div>
+        <div id="picker-summary-badge" style="font-family:system-ui,sans-serif; font-size:0.85rem; padding:8px 14px; border-radius:999px; background:var(--theme-surface); border:1.5px solid var(--theme-border);">
+          Sin marco · 1 Foto
+        </div>
+      </div>
+
+      <div class="single-options-card">
+        <details class="menu-dropdown" open>
+          <summary>🖼️ Elegir Marco</summary>
+          <div class="dropdown-body">
+            <div id="picker-frames-gallery">
+              <div class="user-frame-item active" data-index="-1">Ninguno</div>
+            </div>
+          </div>
+        </details>
+
+        <details class="menu-dropdown" open>
+          <summary>🎞️ Plantilla de Fotos</summary>
+          <div class="dropdown-body">
+            <div class="option-grid" id="template-selector">
+              <button class="opt-pill active" type="button" data-template="single" data-photos="1" data-label="1 Foto">1 Foto</button>
+              <button class="opt-pill" type="button" data-template="strip3" data-photos="3" data-label="Tira de 3">Tira de 3</button>
+              <button class="opt-pill" type="button" data-template="strip4" data-photos="4" data-label="Tira de 4">Tira de 4</button>
+              <button class="opt-pill" type="button" data-template="grid4" data-photos="4" data-label="Cuadrícula 2×2">Cuadrícula 2×2</button
