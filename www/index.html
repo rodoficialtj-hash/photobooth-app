@@ -6,9 +6,13 @@
   <title>Photobooth Studio</title>
   <style>
     :root {
-      --bg-cream: #f7f3ee;
-      --ink-dark: #2c2825;
-      --accent-rose: #b86b5e;
+      --theme-bg: #dce3e8;
+      --theme-surface: rgba(255, 255, 255, 0.92);
+      --theme-soft: #eef2f5;
+      --theme-border: #cfd8df;
+      --theme-ink: #1f2428;
+      --theme-accent: #52687a;
+      --theme-accent-contrast: #ffffff;
       --admin-bg: #141419;
       --admin-card: #1e1e26;
     }
@@ -22,11 +26,12 @@
     }
 
     body {
-      background-color: var(--bg-cream);
-      color: var(--ink-dark);
+      background-color: var(--theme-bg);
+      color: var(--theme-ink);
       height: 100vh;
       width: 100vw;
       overflow: hidden;
+      transition: background-color 0.35s ease, color 0.35s ease;
     }
 
     .screen {
@@ -99,6 +104,21 @@
       font-size: 0.9rem;
     }
 
+    .palette-preview {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.8rem;
+      color: #cbd5e1;
+    }
+
+    .palette-dot {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 1px solid rgba(255,255,255,0.4);
+    }
+
     input[type="text"] {
       width: 100%;
       padding: 11px 13px;
@@ -148,8 +168,8 @@
     }
 
     .btn-launch {
-      background: #c97a6b;
-      color: #fff;
+      background: var(--theme-accent);
+      color: var(--theme-accent-contrast);
       border: none;
       padding: 14px 24px;
       border-radius: 14px;
@@ -159,15 +179,16 @@
     }
 
     /* =========================================
-       2. BIENVENIDA CON IMAGEN Y "TAP TO START"
+       2. BIENVENIDA "TAP TO START"
        ========================================= */
     #welcome-screen {
       position: relative;
       align-items: center;
       justify-content: center;
-      background-color: #dce3e8;
+      background-color: var(--theme-bg);
       padding: 20px;
       cursor: pointer;
+      transition: background-color 0.35s ease;
     }
 
     .welcome-card-wrapper {
@@ -177,9 +198,9 @@
       aspect-ratio: 3 / 4;
       border-radius: 26px;
       overflow: hidden;
-      box-shadow: 0 18px 45px rgba(44, 40, 37, 0.18);
-      border: 3px solid #ffffff;
-      background: #eef2f5;
+      box-shadow: 0 18px 45px rgba(20, 24, 28, 0.2);
+      border: 3px solid var(--theme-border);
+      background: var(--theme-soft);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -194,7 +215,6 @@
       display: none;
     }
 
-    /* Fondo decorativo de hojas por defecto si aún no se carga imagen */
     .welcome-default-bg {
       position: absolute;
       inset: 0;
@@ -229,12 +249,6 @@
       height: 76%;
       border: 2px solid #1b1b1b;
       background: rgba(255, 255, 255, 0.88);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      text-align: center;
-      padding: 16px;
     }
 
     .tap-overlay-text {
@@ -245,11 +259,12 @@
       align-items: center;
       justify-content: center;
       text-align: center;
-      color: #1c1c1c;
-      padding: 14px 20px;
-      background: rgba(255, 255, 255, 0.78);
-      backdrop-filter: blur(2px);
-      border-radius: 14px;
+      color: var(--theme-ink);
+      padding: 14px 22px;
+      background: var(--theme-surface);
+      border: 1px solid var(--theme-border);
+      backdrop-filter: blur(4px);
+      border-radius: 16px;
     }
 
     .tap-word {
@@ -262,7 +277,7 @@
     .to-word {
       font-style: italic;
       font-size: 1.35rem;
-      color: #3a3a3a;
+      color: var(--theme-accent);
       margin: 2px 0;
     }
 
@@ -279,8 +294,9 @@
       left: 50%;
       transform: translateX(-50%);
       z-index: 4;
-      background: rgba(255, 255, 255, 0.92);
-      color: #2c2825;
+      background: var(--theme-surface);
+      color: var(--theme-ink);
+      border: 1px solid var(--theme-border);
       padding: 7px 18px;
       border-radius: 999px;
       font-size: 0.9rem;
@@ -293,9 +309,9 @@
       top: 18px;
       right: 18px;
       z-index: 10;
-      background: rgba(255, 255, 255, 0.9);
-      border: 1px solid #d5dde3;
-      color: #2c2825;
+      background: var(--theme-surface);
+      border: 1px solid var(--theme-border);
+      color: var(--theme-ink);
       padding: 9px 14px;
       border-radius: 999px;
       font-size: 0.85rem;
@@ -303,37 +319,19 @@
     }
 
     /* =========================================
-       3. CÁMARA Y MENÚS DESPLEGABLES
+       3. PANTALLA COMPLETA DE CÁMARA + MENÚS ADAPTABLES
        ========================================= */
     #booth-screen {
-      background: var(--bg-cream);
-      padding: 20px;
-      gap: 20px;
-      align-items: center;
-      justify-content: center;
-    }
-
-    .booth-stage {
-      flex: 1;
-      height: 100%;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-
-    #camera-container {
       position: relative;
-      height: 88vh;
-      max-width: 100%;
-      aspect-ratio: 4 / 3;
-      background: #1a1817;
-      border-radius: 24px;
+      width: 100vw;
+      height: 100vh;
+      background: #121110;
       overflow: hidden;
-      border: 4px solid #e6dbd1;
-      box-shadow: 0 14px 36px rgba(44, 40, 37, 0.14);
     }
 
     video {
+      position: absolute;
+      inset: 0;
       width: 100%;
       height: 100%;
       object-fit: cover;
@@ -353,76 +351,81 @@
       object-fit: fill;
       pointer-events: none;
       display: none;
+      z-index: 2;
     }
 
     #status-badge {
       position: absolute;
-      top: 16px;
+      top: 20px;
       left: 50%;
       transform: translateX(-50%);
-      background: rgba(44, 40, 37, 0.78);
-      color: #fff;
+      z-index: 6;
+      background: var(--theme-surface);
+      color: var(--theme-ink);
+      border: 1.5px solid var(--theme-border);
       padding: 8px 20px;
       border-radius: 999px;
       font-size: 0.9rem;
+      font-weight: 600;
+      backdrop-filter: blur(8px);
       white-space: nowrap;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.16);
     }
 
     #countdown {
       position: absolute;
       inset: 0;
+      z-index: 7;
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 8.5rem;
+      font-size: 9rem;
       font-weight: 700;
       color: #ffffff;
-      text-shadow: 0 6px 24px rgba(0, 0, 0, 0.65);
+      text-shadow: 0 6px 26px rgba(0, 0, 0, 0.7);
       pointer-events: none;
     }
 
     #flash {
       position: absolute;
       inset: 0;
+      z-index: 8;
       background: #ffffff;
       opacity: 0;
       pointer-events: none;
       transition: opacity 0.15s ease-out;
     }
 
-    .booth-controls-panel {
-      width: 330px;
-      height: 88vh;
-      background: #fffdfb;
-      border: 1px solid #e5d9ce;
-      border-radius: 24px;
-      padding: 18px;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      box-shadow: 0 10px 28px rgba(44, 40, 37, 0.06);
+    /* Menús desplegables flotantes que adoptan el color de la imagen */
+    .floating-menus {
+      position: absolute;
+      top: 20px;
+      right: 20px;
+      z-index: 9;
+      width: 285px;
+      max-height: calc(100vh - 130px);
       overflow-y: auto;
-    }
-
-    .dropdowns-stack {
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 8px;
     }
 
     details.menu-dropdown {
-      background: #faf5ef;
-      border: 1px solid #e6d8cc;
-      border-radius: 14px;
+      background: var(--theme-surface);
+      backdrop-filter: blur(10px);
+      border: 1.5px solid var(--theme-border);
+      border-radius: 16px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
       overflow: hidden;
+      transition: background-color 0.35s ease, border-color 0.35s ease;
     }
 
     details.menu-dropdown summary {
       list-style: none;
-      padding: 13px 15px;
-      font-size: 0.95rem;
-      font-weight: 600;
-      color: var(--ink-dark);
+      padding: 12px 15px;
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--theme-ink);
       cursor: pointer;
       display: flex;
       justify-content: space-between;
@@ -436,7 +439,7 @@
     details.menu-dropdown summary::after {
       content: "▾";
       font-size: 1rem;
-      color: var(--accent-rose);
+      color: var(--theme-accent);
       transition: transform 0.2s ease;
     }
 
@@ -445,33 +448,34 @@
     }
 
     .dropdown-body {
-      padding: 0 14px 14px 14px;
+      padding: 0 12px 12px 12px;
       display: flex;
       flex-direction: column;
-      gap: 10px;
-    }
-
-    .option-row {
-      display: flex;
-      flex-wrap: wrap;
       gap: 8px;
     }
 
+    .option-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+    }
+
     .opt-pill {
-      flex: 1;
-      min-width: 72px;
-      padding: 9px 10px;
+      padding: 8px 8px;
       border-radius: 10px;
-      border: 1.5px solid #dfd2c6;
-      background: #ffffff;
-      color: var(--ink-dark);
-      font-size: 0.85rem;
+      border: 1.5px solid var(--theme-border);
+      background: var(--theme-soft);
+      color: var(--theme-ink);
+      font-size: 0.8rem;
       cursor: pointer;
+      text-align: center;
+      transition: all 0.2s ease;
     }
 
     .opt-pill.active {
-      border-color: var(--accent-rose);
-      background: #f6e6e1;
+      border-color: var(--theme-accent);
+      background: var(--theme-accent);
+      color: var(--theme-accent-contrast);
       font-weight: 700;
     }
 
@@ -479,27 +483,27 @@
       display: flex;
       gap: 8px;
       overflow-x: auto;
-      padding-bottom: 4px;
+      padding-bottom: 2px;
     }
 
     .user-frame-item {
-      min-width: 68px;
-      height: 52px;
+      min-width: 64px;
+      height: 48px;
       border-radius: 10px;
-      border: 1.5px solid #ddd0c4;
-      background: #ffffff;
+      border: 1.5px solid var(--theme-border);
+      background: var(--theme-soft);
       display: flex;
       align-items: center;
       justify-content: center;
       font-size: 0.72rem;
-      color: #5c524b;
+      color: var(--theme-ink);
       cursor: pointer;
       overflow: hidden;
     }
 
     .user-frame-item.active {
-      border-color: var(--accent-rose);
-      box-shadow: 0 0 0 2px rgba(184, 107, 94, 0.2);
+      border-color: var(--theme-accent);
+      box-shadow: 0 0 0 2px var(--theme-accent);
     }
 
     .user-frame-item img {
@@ -515,74 +519,104 @@
     }
 
     .swatch-btn {
-      width: 34px;
-      height: 34px;
+      width: 30px;
+      height: 30px;
       border-radius: 50%;
-      border: 2px solid #d5c7bb;
+      border: 2px solid var(--theme-border);
       cursor: pointer;
     }
 
     .swatch-btn.active {
-      border-color: var(--accent-rose);
-      transform: scale(1.12);
-      box-shadow: 0 0 0 2px rgba(184, 107, 94, 0.25);
+      border-color: var(--theme-accent);
+      transform: scale(1.14);
+      box-shadow: 0 0 0 2px var(--theme-accent);
     }
 
-    .booth-actions {
+    /* Barra inferior con los tonos de la imagen de bienvenida */
+    .bottom-camera-bar {
+      position: absolute;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 9;
       display: flex;
-      flex-direction: column;
-      gap: 9px;
-      margin-top: 14px;
+      align-items: center;
+      gap: 12px;
+      background: var(--theme-surface);
+      backdrop-filter: blur(10px);
+      padding: 10px 16px;
+      border-radius: 999px;
+      border: 1.5px solid var(--theme-border);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.22);
     }
 
     .btn-capture {
-      width: 100%;
-      padding: 15px;
-      border-radius: 14px;
+      padding: 14px 28px;
+      border-radius: 999px;
       border: none;
-      background: var(--accent-rose);
-      color: #ffffff;
-      font-size: 1.05rem;
+      background: var(--theme-accent);
+      color: var(--theme-accent-contrast);
+      font-size: 1rem;
       font-weight: 700;
       letter-spacing: 0.5px;
       cursor: pointer;
-      box-shadow: 0 8px 20px rgba(184, 107, 94, 0.3);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22);
+      white-space: nowrap;
     }
 
-    .btn-ghost {
-      width: 100%;
-      padding: 10px;
-      border-radius: 12px;
-      border: 1px solid #dfd2c6;
-      background: #faf5ef;
-      color: var(--ink-dark);
-      font-size: 0.88rem;
+    .btn-pill-theme {
+      padding: 11px 15px;
+      border-radius: 999px;
+      border: 1.5px solid var(--theme-border);
+      background: var(--theme-soft);
+      color: var(--theme-ink);
+      font-size: 0.84rem;
+      font-weight: 600;
       cursor: pointer;
+      white-space: nowrap;
     }
 
     /* =========================================
        4. RESULTADO
        ========================================= */
     #result-screen {
-      background: var(--bg-cream);
+      background: var(--theme-bg);
       align-items: center;
       justify-content: center;
       gap: 30px;
       padding: 20px;
+      transition: background-color 0.35s ease;
     }
 
     #final-strip {
       max-height: 88vh;
       max-width: 60vw;
       border-radius: 14px;
-      box-shadow: 0 14px 36px rgba(44, 40, 37, 0.18);
+      box-shadow: 0 14px 36px rgba(20, 24, 28, 0.2);
     }
 
     .result-panel {
-      width: 260px;
+      width: 270px;
+      background: var(--theme-surface);
+      border: 1.5px solid var(--theme-border);
+      border-radius: 22px;
+      padding: 20px;
       display: flex;
       flex-direction: column;
       gap: 14px;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.12);
+    }
+
+    .btn-ghost {
+      width: 100%;
+      padding: 11px;
+      border-radius: 12px;
+      border: 1.5px solid var(--theme-border);
+      background: var(--theme-soft);
+      color: var(--theme-ink);
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
     }
   </style>
 </head>
@@ -601,7 +635,7 @@
     <div class="admin-grid">
       <div class="admin-card">
         <h3>1. Marcos PNG para Usuarios</h3>
-        <p>Sube marcos PNG transparentes (4:3) para el menú desplegable de Marcos.</p>
+        <p>Sube marcos PNG transparentes para el menú desplegable de Marcos.</p>
         <label class="upload-zone">
           ➕ Subir Marcos PNG
           <input type="file" id="admin-upload-frame" accept="image/png" multiple style="display:none;">
@@ -610,12 +644,19 @@
       </div>
 
       <div class="admin-card">
-        <h3>2. Imagen de Inicio y Tipografía</h3>
-        <p>Selecciona tu imagen de bienvenida en la tablet y/o una fuente (.ttf / .otf).</p>
+        <h3>2. Imagen de Inicio y Colores Automáticos</h3>
+        <p>Al elegir una imagen, los menús de opciones y botones toman automáticamente sus colores.</p>
         <label class="upload-zone">
           🖼️ Elegir Imagen de Bienvenida
           <input type="file" id="admin-upload-bg" accept="image/*" style="display:none;">
         </label>
+
+        <div class="palette-preview">
+          <span>Paleta detectada:</span>
+          <div class="palette-dot" id="dot-bg" title="Fondo"></div>
+          <div class="palette-dot" id="dot-soft" title="Tarjetas"></div>
+          <div class="palette-dot" id="dot-accent" title="Botones"></div>
+        </div>
 
         <label class="upload-zone">
           🔤 Subir Tipografía (.ttf / .otf)
@@ -638,7 +679,7 @@
     </div>
   </div>
 
-  <!-- 2. BIENVENIDA CON IMAGEN + LEYENDA "TAP TO START" -->
+  <!-- 2. BIENVENIDA "TAP TO START" -->
   <div id="welcome-screen" class="screen active">
     <button id="btn-open-admin" onclick="event.stopPropagation();">⚙️ Admin</button>
     <div class="welcome-card-wrapper">
@@ -659,70 +700,68 @@
     </div>
   </div>
 
-  <!-- 3. CÁMARA Y MENÚS DESPLEGABLES -->
+  <!-- 3. PANTALLA COMPLETA DE CÁMARA -->
   <div id="booth-screen" class="screen">
-    <div class="booth-stage">
-      <div id="camera-container">
-        <video id="video" class="filter-normal" autoplay playsinline></video>
-        <img id="live-frame-overlay" alt="Marco seleccionado">
-        <div id="status-badge">Listo para capturar</div>
-        <div id="countdown"></div>
-        <div id="flash"></div>
-      </div>
+    <video id="video" class="filter-normal" autoplay playsinline></video>
+    <img id="live-frame-overlay" alt="Marco seleccionado">
+    <div id="status-badge">Plantilla: 1 Foto</div>
+    <div id="countdown"></div>
+    <div id="flash"></div>
+
+    <!-- Menús desplegables flotantes adaptados al color de la imagen -->
+    <div class="floating-menus">
+      <details class="menu-dropdown" open>
+        <summary>🎞️ Plantilla de Fotos</summary>
+        <div class="dropdown-body">
+          <div class="option-grid" id="template-selector">
+            <button class="opt-pill active" data-template="single" data-photos="1" data-label="1 Foto">1 Foto</button>
+            <button class="opt-pill" data-template="strip3" data-photos="3" data-label="Tira de 3">Tira de 3</button>
+            <button class="opt-pill" data-template="strip4" data-photos="4" data-label="Tira de 4">Tira de 4</button>
+            <button class="opt-pill" data-template="grid4" data-photos="4" data-label="Cuadrícula 2×2">Cuadrícula 2×2</button>
+          </div>
+        </div>
+      </details>
+
+      <details class="menu-dropdown">
+        <summary>🖼️ Marcos</summary>
+        <div class="dropdown-body">
+          <div id="user-frames-gallery">
+            <div class="user-frame-item active" data-index="-1">Ninguno</div>
+          </div>
+        </div>
+      </details>
+
+      <details class="menu-dropdown">
+        <summary>✨ Efectos y Filtros</summary>
+        <div class="dropdown-body">
+          <div class="option-grid" id="filter-selector">
+            <button class="opt-pill active" data-filter="normal">Normal</button>
+            <button class="opt-pill" data-filter="bw">B / N</button>
+            <button class="opt-pill" data-filter="sepia">Vintage</button>
+            <button class="opt-pill" data-filter="bright">Luminoso</button>
+          </div>
+        </div>
+      </details>
+
+      <details class="menu-dropdown">
+        <summary>🎨 Colores de Tira</summary>
+        <div class="dropdown-body">
+          <div class="color-row" id="color-selector">
+            <button class="swatch-btn active" id="auto-swatch-btn" data-bg="#ffffff" data-text="#1f2428" style="background:#ffffff;" title="Color del tema"></button>
+            <button class="swatch-btn" data-bg="#f4e6e0" data-text="#4a2c26" style="background:#f4e6e0;" title="Rubor"></button>
+            <button class="swatch-btn" data-bg="#e6ede6" data-text="#233626" style="background:#e6ede6;" title="Salvia"></button>
+            <button class="swatch-btn" data-bg="#1d1b1a" data-text="#ffffff" style="background:#1d1b1a;" title="Carbón"></button>
+            <button class="swatch-btn" data-bg="#efe8f5" data-text="#38284a" style="background:#efe8f5;" title="Lavanda"></button>
+          </div>
+        </div>
+      </details>
     </div>
 
-    <div class="booth-controls-panel">
-      <div class="dropdowns-stack">
-        <details class="menu-dropdown" open>
-          <summary>🖼️ Marcos</summary>
-          <div class="dropdown-body">
-            <div id="user-frames-gallery">
-              <div class="user-frame-item active" data-index="-1">Ninguno</div>
-            </div>
-          </div>
-        </details>
-
-        <details class="menu-dropdown">
-          <summary>✨ Efectos y Filtros</summary>
-          <div class="dropdown-body">
-            <div class="option-row" id="filter-selector">
-              <button class="opt-pill active" data-filter="normal">Normal</button>
-              <button class="opt-pill" data-filter="bw">B / N</button>
-              <button class="opt-pill" data-filter="sepia">Vintage</button>
-              <button class="opt-pill" data-filter="bright">Luminoso</button>
-            </div>
-          </div>
-        </details>
-
-        <details class="menu-dropdown">
-          <summary>🎨 Colores de Tira</summary>
-          <div class="dropdown-body">
-            <div class="color-row" id="color-selector">
-              <button class="swatch-btn active" data-bg="#fffdfb" data-text="#2c2825" style="background:#fffdfb;" title="Crema"></button>
-              <button class="swatch-btn" data-bg="#f4e6e0" data-text="#4a2c26" style="background:#f4e6e0;" title="Rubor"></button>
-              <button class="swatch-btn" data-bg="#e6ede6" data-text="#233626" style="background:#e6ede6;" title="Salvia"></button>
-              <button class="swatch-btn" data-bg="#1d1b1a" data-text="#ffffff" style="background:#1d1b1a;" title="Carbón"></button>
-              <button class="swatch-btn" data-bg="#efe8f5" data-text="#38284a" style="background:#efe8f5;" title="Lavanda"></button>
-            </div>
-          </div>
-        </details>
-
-        <details class="menu-dropdown">
-          <summary>🎞️ Formato</summary>
-          <div class="dropdown-body">
-            <div class="option-row" id="mode-selector">
-              <button class="opt-pill active" data-photos="3">Tira (3)</button>
-              <button class="opt-pill" data-photos="1">1 Foto</button>
-            </div>
-          </div>
-        </details>
-      </div>
-
-      <div class="booth-actions">
-        <button class="btn-capture" id="btn-start">📸 TOMAR FOTOS</button>
-        <button class="btn-ghost" id="btn-switch">🔄 Cambiar Cámara</button>
-        <button class="btn-ghost" id="btn-back-welcome">← Volver al Inicio</button>
-      </div>
+    <!-- Barra inferior con botón principal de captura -->
+    <div class="bottom-camera-bar">
+      <button class="btn-pill-theme" id="btn-back-welcome">← Inicio</button>
+      <button class="btn-capture" id="btn-start">📸 TOMAR FOTO</button>
+      <button class="btn-pill-theme" id="btn-switch">🔄 Cámara</button>
     </div>
   </div>
 
@@ -731,7 +770,7 @@
     <img id="final-strip" alt="Resultado final">
     <div class="result-panel">
       <h2 style="font-size:1.6rem;">¡Lista tu foto!</h2>
-      <button class="btn-capture" id="btn-download">💾 Guardar Foto</button>
+      <button class="btn-capture" id="btn-download" style="width:100%;">💾 Guardar Foto</button>
       <button class="btn-ghost" id="btn-retake">🔁 Tomar Otra</button>
       <button class="btn-ghost" id="btn-finish-session">🏠 Volver a TAP to START</button>
     </div>
@@ -740,7 +779,6 @@
   <canvas id="canvas" style="display:none;"></canvas>
 
   <script>
-    // Si deseas dejar una imagen incrustada en el código, pega su Base64 (data:image/...) aquí:
     const DEFAULT_WELCOME_IMAGE = "";
 
     let savedFrames = JSON.parse(localStorage.getItem('pb_frames') || '[]');
@@ -749,10 +787,12 @@
     let customWelcomeImg = localStorage.getItem('pb_welcome_bg') || DEFAULT_WELCOME_IMAGE || null;
 
     let selectedFrameIndex = -1;
-    let totalPhotos = 3;
+    let currentTemplate = 'single';
+    let currentTemplateLabel = '1 Foto';
+    let totalPhotos = 1;
     let currentFilter = 'normal';
-    let frameBg = '#fffdfb';
-    let frameText = '#2c2825';
+    let frameBg = '#ffffff';
+    let frameText = '#1f2428';
     let currentFacingMode = 'user';
     let stream = null;
 
@@ -781,16 +821,94 @@
       osc.stop(audioCtx.currentTime + duration);
     }
 
+    // Extrae automáticamente la paleta de colores de la imagen de bienvenida
+    function extractAndApplyThemeFromImage(imgElement) {
+      try {
+        const sampleCanvas = document.createElement('canvas');
+        const ctx = sampleCanvas.getContext('2d');
+        sampleCanvas.width = 48;
+        sampleCanvas.height = 48;
+        ctx.drawImage(imgElement, 0, 0, 48, 48);
+        const data = ctx.getImageData(0, 0, 48, 48).data;
+
+        let rSum = 0, gSum = 0, bSum = 0, count = 0;
+        let darkR = 45, darkG = 55, darkB = 65, lowestLum = 999;
+
+        for (let i = 0; i < data.length; i += 16) {
+          const r = data[i], g = data[i + 1], b = data[i + 2], a = data[i + 3];
+          if (a < 128) continue;
+          const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+          rSum += r; gSum += g; bSum += b; count++;
+
+          // Buscar tono con carácter para los botones (ni blanco puro ni negro total)
+          if (lum > 35 && lum < 175 && lum < lowestLum) {
+            lowestLum = lum;
+            darkR = r; darkG = g; darkB = b;
+          }
+        }
+
+        if (!count) return;
+        const avgR = Math.round(rSum / count);
+        const avgG = Math.round(gSum / count);
+        const avgB = Math.round(bSum / count);
+
+        // Tonos derivados armoniosos
+        const bgHex = `rgb(${avgR}, ${avgG}, ${avgB})`;
+        const softR = Math.min(255, Math.round(avgR + (255 - avgR) * 0.72));
+        const softG = Math.min(255, Math.round(avgG + (255 - avgG) * 0.72));
+        const softB = Math.min(255, Math.round(avgB + (255 - avgB) * 0.72));
+        const softHex = `rgb(${softR}, ${softG}, ${softB})`;
+
+        const borderR = Math.max(0, Math.round(avgR * 0.85));
+        const borderG = Math.max(0, Math.round(avgG * 0.85));
+        const borderB = Math.max(0, Math.round(avgB * 0.85));
+        const borderHex = `rgb(${borderR}, ${borderG}, ${borderB})`;
+
+        const accentHex = `rgb(${darkR}, ${darkG}, ${darkB})`;
+        const accentLum = 0.299 * darkR + 0.587 * darkG + 0.114 * darkB;
+        const accentContrast = accentLum > 145 ? '#1b1e22' : '#ffffff';
+
+        const root = document.documentElement.style;
+        root.setProperty('--theme-bg', bgHex);
+        root.setProperty('--theme-surface', `rgba(${softR}, ${softG}, ${softB}, 0.93)`);
+        root.setProperty('--theme-soft', softHex);
+        root.setProperty('--theme-border', borderHex);
+        root.setProperty('--theme-ink', '#1d2226');
+        root.setProperty('--theme-accent', accentHex);
+        root.setProperty('--theme-accent-contrast', accentContrast);
+
+        // Actualizar vista previa en Admin y el primer color de tira
+        document.getElementById('dot-bg').style.background = bgHex;
+        document.getElementById('dot-soft').style.background = softHex;
+        document.getElementById('dot-accent').style.background = accentHex;
+
+        const autoSwatch = document.getElementById('auto-swatch-btn');
+        autoSwatch.dataset.bg = softHex;
+        autoSwatch.dataset.text = '#1d2226';
+        autoSwatch.style.background = softHex;
+        if (autoSwatch.classList.contains('active')) {
+          frameBg = softHex;
+          frameText = '#1d2226';
+        }
+      } catch (e) {
+        console.warn('No se pudo extraer paleta:', e);
+      }
+    }
+
     function applyWelcomeImage(src) {
       const heroImg = document.getElementById('welcome-hero-img');
       const fallbackBg = document.getElementById('welcome-default-bg');
       if (src) {
+        heroImg.onload = () => extractAndApplyThemeFromImage(heroImg);
         heroImg.src = src;
         heroImg.style.display = 'block';
         fallbackBg.style.display = 'none';
       } else {
         heroImg.style.display = 'none';
         fallbackBg.style.display = 'flex';
+        document.getElementById('dot-bg').style.background = '#dce3e8';
+        document.getElementById('dot-soft').style.background = '#eef2f5';
+        document.getElementById('dot-accent').style.background = '#52687a';
       }
     }
 
@@ -949,6 +1067,19 @@
       startCamera();
     });
 
+    document.querySelectorAll('#template-selector .opt-pill').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#template-selector .opt-pill').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentTemplate = btn.dataset.template;
+        currentTemplateLabel = btn.dataset.label;
+        totalPhotos = parseInt(btn.dataset.photos);
+        document.getElementById('btn-start').textContent =
+          totalPhotos === 1 ? '📸 TOMAR FOTO' : `📸 TOMAR ${totalPhotos} FOTOS`;
+        document.getElementById('status-badge').textContent = `Plantilla: ${currentTemplateLabel}`;
+      });
+    });
+
     document.querySelectorAll('#filter-selector .opt-pill').forEach(btn => {
       btn.addEventListener('click', () => {
         document.querySelectorAll('#filter-selector .opt-pill').forEach(b => b.classList.remove('active'));
@@ -964,14 +1095,6 @@
         btn.classList.add('active');
         frameBg = btn.dataset.bg;
         frameText = btn.dataset.text;
-      });
-    });
-
-    document.querySelectorAll('#mode-selector .opt-pill').forEach(btn => {
-      btn.addEventListener('click', () => {
-        document.querySelectorAll('#mode-selector .opt-pill').forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
-        totalPhotos = parseInt(btn.dataset.photos);
       });
     });
 
@@ -1004,8 +1127,8 @@
         triggerFlash();
 
         const tempCanvas = document.createElement('canvas');
-        tempCanvas.width = video.videoWidth;
-        tempCanvas.height = video.videoHeight;
+        tempCanvas.width = video.videoWidth || 1280;
+        tempCanvas.height = video.videoHeight || 960;
         const tCtx = tempCanvas.getContext('2d');
         tCtx.filter = filterMap[currentFilter];
 
@@ -1025,29 +1148,47 @@
         if (i < totalPhotos) await sleep(800);
       }
 
-      generateFinalStrip(captured);
+      generateFinalLayout(captured);
       btnStart.disabled = false;
-      statusBadge.textContent = 'Listo para capturar';
+      statusBadge.textContent = `Plantilla: ${currentTemplateLabel}`;
     });
 
-    function generateFinalStrip(photos) {
+    function generateFinalLayout(photos) {
       const canvas = document.getElementById('canvas');
       const ctx = canvas.getContext('2d');
-      const photoW = photos.length === 1 ? 900 : 600;
-      const photoH = photos.length === 1 ? 675 : 450;
       const padding = 32;
       const footerH = 115;
 
-      canvas.width = photoW + (padding * 2);
-      canvas.height = (photoH * photos.length) + (padding * (photos.length + 1)) + footerH;
+      if (currentTemplate === 'grid4') {
+        const photoW = 540;
+        const photoH = 405;
+        canvas.width = (photoW * 2) + (padding * 3);
+        canvas.height = (photoH * 2) + (padding * 3) + footerH;
 
-      ctx.fillStyle = frameBg;
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = frameBg;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-      photos.forEach((photo, index) => {
-        const y = padding + index * (photoH + padding);
-        ctx.drawImage(photo, padding, y, photoW, photoH);
-      });
+        photos.slice(0, 4).forEach((photo, idx) => {
+          const col = idx % 2;
+          const row = Math.floor(idx / 2);
+          const x = padding + col * (photoW + padding);
+          const y = padding + row * (photoH + padding);
+          ctx.drawImage(photo, x, y, photoW, photoH);
+        });
+      } else {
+        const photoW = currentTemplate === 'single' ? 900 : 560;
+        const photoH = currentTemplate === 'single' ? 675 : 420;
+        canvas.width = photoW + (padding * 2);
+        canvas.height = (photoH * photos.length) + (padding * (photos.length + 1)) + footerH;
+
+        ctx.fillStyle = frameBg;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        photos.forEach((photo, idx) => {
+          const y = padding + idx * (photoH + padding);
+          ctx.drawImage(photo, padding, y, photoW, photoH);
+        });
+      }
 
       const title = document.getElementById('admin-event-title').value || 'NUESTRO EVENTO ✨';
       ctx.fillStyle = frameText;
@@ -1067,7 +1208,7 @@
 
     document.getElementById('btn-download').addEventListener('click', () => {
       const link = document.createElement('a');
-      link.download = `photobooth-${Date.now()}.png`;
+      link.download = `photobooth-${currentTemplate}-${Date.now()}.png`;
       link.href = document.getElementById('final-strip').src;
       link.click();
     });
