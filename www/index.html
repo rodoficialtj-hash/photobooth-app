@@ -1,0 +1,831 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>Photobooth Studio</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      background-color: #0d0d11;
+      color: #ffffff;
+      height: 100vh;
+      width: 100vw;
+      overflow: hidden;
+      user-select: none;
+    }
+
+    /* Control de vistas */
+    .screen {
+      display: none;
+      width: 100%;
+      height: 100%;
+      padding: 24px;
+    }
+    .screen.active { display: flex; }
+
+    /* =========================================
+       PANTALLA 1: ADMINISTRADOR
+       ========================================= */
+    #admin-screen {
+      flex-direction: column;
+      background: #14141a;
+      overflow-y: auto;
+      gap: 20px;
+    }
+
+    .admin-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #2a2a35;
+      padding-bottom: 15px;
+    }
+
+    .admin-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      flex: 1;
+    }
+
+    .card {
+      background: #1e1e26;
+      border-radius: 18px;
+      padding: 20px;
+      border: 1px solid #2e2e3a;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .card h3 { color: #ff3b5c; font-size: 1.1rem; }
+    .card p { font-size: 0.85rem; color: #aaa; }
+
+    input[type="text"], input[type="password"] {
+      width: 100%;
+      padding: 12px;
+      border-radius: 10px;
+      border: 1px solid #3a3a48;
+      background: #121216;
+      color: white;
+      font-size: 1rem;
+    }
+
+    .upload-box {
+      border: 2px dashed #444;
+      border-radius: 12px;
+      padding: 15px;
+      text-align: center;
+      cursor: pointer;
+      background: #16161d;
+    }
+
+    /* Lista de marcos subidos */
+    #frames-list {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+      max-height: 180px;
+      overflow-y: auto;
+    }
+
+    .frame-thumb {
+      position: relative;
+      width: 90px;
+      height: 70px;
+      background: #2b2b36;
+      border-radius: 10px;
+      border: 1px solid #555;
+      overflow: hidden;
+    }
+    .frame-thumb img { width: 100%; height: 100%; object-fit: contain; }
+    .frame-thumb button {
+      position: absolute;
+      top: 2px;
+      right: 2px;
+      background: rgba(255,0,0,0.85);
+      color: white;
+      border: none;
+      border-radius: 50%;
+      width: 22px;
+      height: 22px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    /* =========================================
+       PANTALLA 2: BIENVENIDA AL USUARIO
+       ========================================= */
+    #welcome-screen {
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      background: radial-gradient(circle at center, #23192d 0%, #0d0d11 100%);
+      position: relative;
+    }
+
+    #welcome-title-display {
+      font-size: 4rem;
+      font-weight: 900;
+      margin-bottom: 15px;
+      background: linear-gradient(90deg, #ff3b5c, #ff9f43);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    #welcome-subtitle-display {
+      font-size: 1.4rem;
+      color: #ccc;
+      margin-bottom: 45px;
+    }
+
+    #btn-welcome-start {
+      padding: 26px 60px;
+      font-size: 1.8rem;
+      font-weight: 900;
+      border: none;
+      border-radius: 60px;
+      background: #ff3b5c;
+      color: white;
+      box-shadow: 0 10px 35px rgba(255, 59, 92, 0.5);
+      cursor: pointer;
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0% { transform: scale(1); }
+      50% { transform: scale(1.05); }
+      100% { transform: scale(1); }
+    }
+
+    #btn-open-admin {
+      position: absolute;
+      top: 20px;
+      right: 20px;
+      background: rgba(255,255,255,0.08);
+      border: none;
+      color: #888;
+      padding: 10px 14px;
+      border-radius: 12px;
+      font-size: 1.1rem;
+      cursor: pointer;
+    }
+
+    /* =========================================
+       PANTALLA 3: ESTUDIO DE USUARIO (CÁMARA)
+       ========================================= */
+    #booth-screen {
+      gap: 20px;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #camera-section {
+      flex: 1;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #camera-container {
+      position: relative;
+      height: 88vh;
+      aspect-ratio: 4 / 3;
+      background: #000;
+      border-radius: 24px;
+      overflow: hidden;
+      border: 3px solid #2c2c35;
+      box-shadow: 0 12px 40px rgba(0,0,0,0.8);
+    }
+
+    video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transform: scaleX(-1);
+    }
+
+    .filter-normal { filter: none; }
+    .filter-bw { filter: grayscale(100%) contrast(1.2); }
+    .filter-sepia { filter: sepia(80%) contrast(1.1); }
+    .filter-bright { filter: brightness(1.12) contrast(1.08) saturate(1.15); }
+
+    #live-frame-overlay {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: fill;
+      pointer-events: none;
+      display: none;
+    }
+
+    #countdown {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 9rem;
+      font-weight: 900;
+      text-shadow: 0 6px 25px rgba(0,0,0,0.9);
+      pointer-events: none;
+    }
+
+    #flash {
+      position: absolute;
+      inset: 0;
+      background: white;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.15s ease-out;
+    }
+
+    #status-badge {
+      position: absolute;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(0,0,0,0.75);
+      padding: 8px 22px;
+      border-radius: 30px;
+      font-size: 1.05rem;
+      font-weight: 600;
+    }
+
+    /* Panel de Opciones del Usuario */
+    #user-sidebar {
+      width: 330px;
+      height: 88vh;
+      background: #1a1a22;
+      border-radius: 24px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      border: 1px solid #2c2c35;
+      overflow-y: auto;
+    }
+
+    .opt-group { margin-bottom: 14px; }
+    .opt-group label {
+      display: block;
+      font-size: 0.8rem;
+      color: #aaa;
+      margin-bottom: 6px;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+
+    .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+    .chip-btn {
+      flex: 1;
+      padding: 10px 6px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      border-radius: 12px;
+      border: 2px solid #2e2e38;
+      background: #25252e;
+      color: #ddd;
+      cursor: pointer;
+    }
+    .chip-btn.active {
+      border-color: #ff3b5c;
+      background: rgba(255, 59, 92, 0.2);
+      color: #fff;
+    }
+
+    /* Galería de marcos disponibles para el usuario */
+    #user-frames-gallery {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+    }
+
+    .user-frame-item {
+      min-width: 72px;
+      height: 56px;
+      border-radius: 10px;
+      border: 2px solid #333;
+      background: #262630;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 0.75rem;
+      color: #bbb;
+      overflow: hidden;
+    }
+    .user-frame-item.active { border-color: #ff3b5c; }
+    .user-frame-item img { width: 100%; height: 100%; object-fit: contain; }
+
+    .color-dots { display: flex; gap: 10px; }
+    .color-dot {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 3px solid transparent;
+      cursor: pointer;
+    }
+    .color-dot.active { border-color: #ff3b5c; transform: scale(1.1); }
+
+    .btn-primary {
+      width: 100%;
+      padding: 16px;
+      font-size: 1.15rem;
+      font-weight: 800;
+      border: none;
+      border-radius: 16px;
+      background: #ff3b5c;
+      color: white;
+      cursor: pointer;
+    }
+    .btn-secondary {
+      width: 100%;
+      padding: 12px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      border: none;
+      border-radius: 14px;
+      background: #2c2c35;
+      color: white;
+      cursor: pointer;
+    }
+
+    /* =========================================
+       PANTALLA 4: RESULTADO FINAL
+       ========================================= */
+    #result-screen {
+      align-items: center;
+      justify-content: center;
+      gap: 35px;
+    }
+    #final-strip {
+      max-height: 88vh;
+      max-width: 60vw;
+      border-radius: 12px;
+      box-shadow: 0 15px 45px rgba(0,0,0,0.9);
+    }
+    .result-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      width: 270px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 1. PANTALLA DE ADMINISTRADOR -->
+  <div id="admin-screen" class="screen active">
+    <div class="admin-header">
+      <div>
+        <h2>⚙️ Panel de Administrador</h2>
+        <p style="color:#aaa; font-size:0.9rem;">Configura los marcos, tipografía y textos antes de iniciar el evento.</p>
+      </div>
+      <button class="btn-primary" style="width:auto; padding: 14px 28px;" id="btn-launch-kiosk">🚀 Iniciar Modo Cabina</button>
+    </div>
+
+    <div class="admin-grid">
+      <!-- Subir Marcos PNG -->
+      <div class="card">
+        <h3>1. Marcos Personalizados (PNG)</h3>
+        <p>Sube imágenes PNG con fondo transparente (relación 4:3) para que los usuarios elijan.</p>
+        <label class="upload-box">
+          ➕ Toca para subir Marco PNG
+          <input type="file" id="admin-upload-frame" accept="image/png" multiple style="display:none;">
+        </label>
+        <div id="frames-list"></div>
+      </div>
+
+      <!-- Tipografía y Textos -->
+      <div class="card">
+        <h3>2. Tipografía y Textos del Evento</h3>
+        <p>Sube una fuente (.ttf / .otf) o usa la predeterminada, y define los títulos.</p>
+        <label class="upload-box">
+          🔤 Subir Tipografía (.ttf / .otf)
+          <input type="file" id="admin-upload-font" accept=".ttf,.otf,.woff" style="display:none;">
+        </label>
+        <span id="font-status" style="font-size:0.85rem; color:#34c759;">Fuente actual: Predeterminada</span>
+
+        <label style="font-size:0.85rem; color:#ccc;">Título Principal (Bienvenida y Foto):</label>
+        <input type="text" id="admin-event-title" value="MI EVENTO ESPECIAL ✨">
+
+        <label style="font-size:0.85rem; color:#ccc;">Subtítulo de Bienvenida:</label>
+        <input type="text" id="admin-welcome-sub" value="¡Posa, sonríe y llévate tu recuerdo!">
+
+        <label style="font-size:0.85rem; color:#ccc;">PIN de Administrador (para volver aquí):</label>
+        <input type="text" id="admin-pin" value="1234" maxlength="6">
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. PANTALLA DE BIENVENIDA AL USUARIO -->
+  <div id="welcome-screen" class="screen">
+    <button id="btn-open-admin">⚙️ Admin</button>
+    <h1 id="welcome-title-display">MI EVENTO ESPECIAL ✨</h1>
+    <p id="welcome-subtitle-display">¡Posa, sonríe y llévate tu recuerdo!</p>
+    <button id="btn-welcome-start">📸 TOCA PARA EMPEZAR</button>
+  </div>
+
+  <!-- 3. PANTALLA DE CÁMARA Y OPCIONES DEL USUARIO -->
+  <div id="booth-screen" class="screen">
+    <div id="camera-section">
+      <div id="camera-container">
+        <video id="video" class="filter-normal" autoplay playsinline></video>
+        <img id="live-frame-overlay" alt="Marco">
+        <div id="status-badge">Elige tu diseño y presiona Tomar Fotos</div>
+        <div id="countdown"></div>
+        <div id="flash"></div>
+      </div>
+    </div>
+
+    <div id="user-sidebar">
+      <div>
+        <div class="opt-group">
+          <label>1. Formato</label>
+          <div class="btn-row" id="mode-selector">
+            <button class="chip-btn active" data-photos="3">🎞️ Tira (3)</button>
+            <button class="chip-btn" data-photos="1">🖼️ 1 Foto</button>
+          </div>
+        </div>
+
+        <div class="opt-group">
+          <label>2. Elige un Marco</label>
+          <div id="user-frames-gallery">
+            <div class="user-frame-item active" data-index="-1">Sin marco</div>
+          </div>
+        </div>
+
+        <div class="opt-group">
+          <label>3. Color de Fondo</label>
+          <div class="color-dots" id="color-selector">
+            <div class="color-dot active" data-bg="#ffffff" data-text="#222222" style="background:#ffffff;"></div>
+            <div class="color-dot" data-bg="#18181b" data-text="#ffffff" style="background:#18181b; border-color:#555;"></div>
+            <div class="color-dot" data-bg="#fce7f3" data-text="#831843" style="background:#fce7f3;"></div>
+            <div class="color-dot" data-bg="#dbeafe" data-text="#1e3a8a" style="background:#dbeafe;"></div>
+            <div class="color-dot" data-bg="#fef3c7" data-text="#78350f" style="background:#fef3c7;"></div>
+          </div>
+        </div>
+
+        <div class="opt-group">
+          <label>4. Filtro</label>
+          <div class="btn-row" id="filter-selector">
+            <button class="chip-btn active" data-filter="normal">Normal</button>
+            <button class="chip-btn" data-filter="bw">B / N</button>
+            <button class="chip-btn" data-filter="sepia">Vintage</button>
+            <button class="chip-btn" data-filter="bright">Brillo</button>
+          </div>
+        </div>
+      </div>
+
+      <div style="display:flex; flex-direction:column; gap:10px;">
+        <button class="btn-secondary" id="btn-switch">🔄 Cambiar Cámara</button>
+        <button class="btn-primary" id="btn-start">📸 ¡TOMAR FOTOS!</button>
+        <button class="btn-secondary" id="btn-back-welcome" style="background:transparent; color:#888; font-size:0.85rem;">← Cancelar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. PANTALLA DE RESULTADO FINAL -->
+  <div id="result-screen" class="screen">
+    <img id="final-strip" alt="Resultado">
+    <div class="result-actions">
+      <h2>¡Tu foto está lista! 🎉</h2>
+      <button class="btn-primary" style="background:#34c759;" id="btn-download">💾 Guardar Foto</button>
+      <button class="btn-secondary" id="btn-retake">🔁 Repetir Sesión</button>
+      <button class="btn-secondary" id="btn-finish-session">🏠 Finalizar (Ir a Inicio)</button>
+    </div>
+  </div>
+
+  <canvas id="canvas" style="display: none;"></canvas>
+
+  <script>
+    // Estado global y almacenamiento local
+    let savedFrames = JSON.parse(localStorage.getItem('pb_frames') || '[]');
+    let customFontName = 'sans-serif';
+    let customFontData = localStorage.getItem('pb_font') || null;
+    let selectedFrameIndex = -1;
+    let totalPhotos = 3;
+    let currentFilter = 'normal';
+    let frameBg = '#ffffff';
+    let frameText = '#222222';
+    let currentFacingMode = 'user';
+    let stream = null;
+
+    const filterMap = {
+      normal: 'none',
+      bw: 'grayscale(100%) contrast(1.2)',
+      sepia: 'sepia(80%) contrast(1.1)',
+      bright: 'brightness(1.12) contrast(1.08) saturate(1.15)'
+    };
+
+    // Cambio de pantalla
+    function showScreen(screenId) {
+      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+      document.getElementById(screenId).classList.add('active');
+    }
+
+    // Sonidos sintéticos (sin internet ni archivos externos)
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    function playBeep(freq = 600, duration = 0.12) {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.frequency.value = freq;
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      gain.gain.exponentialRampToValueAtTime(0.00001, audioCtx.currentTime + duration);
+      osc.stop(audioCtx.currentTime + duration);
+    }
+
+    // Cargar tipografía guardada si existe
+    async function applyCustomFont(base64Font) {
+      if (!base64Font) return;
+      try {
+        const fontFace = new FontFace('CustomEventFont', `url(${base64Font})`);
+        await fontFace.load();
+        document.fonts.add(fontFace);
+        customFontName = 'CustomEventFont';
+        document.getElementById('welcome-title-display').style.fontFamily = customFontName;
+        document.getElementById('font-status').textContent = 'Fuente personalizada cargada ✅';
+      } catch (e) {
+        console.error('Error cargando fuente', e);
+      }
+    }
+    if (customFontData) applyCustomFont(customFontData);
+
+    // Renderizar lista de marcos en Admin y en Usuario
+    function renderFrames() {
+      const adminList = document.getElementById('frames-list');
+      const userGallery = document.getElementById('user-frames-gallery');
+      adminList.innerHTML = '';
+      userGallery.innerHTML = `<div class="user-frame-item ${selectedFrameIndex === -1 ? 'active' : ''}" data-index="-1">Sin marco</div>`;
+
+      savedFrames.forEach((src, idx) => {
+        // Admin thumbnail
+        const thumb = document.createElement('div');
+        thumb.className = 'frame-thumb';
+        thumb.innerHTML = `<img src="${src}"><button onclick="deleteFrame(${idx})">✕</button>`;
+        adminList.appendChild(thumb);
+
+        // User selector item
+        const uItem = document.createElement('div');
+        uItem.className = `user-frame-item ${selectedFrameIndex === idx ? 'active' : ''}`;
+        uItem.dataset.index = idx;
+        uItem.innerHTML = `<img src="${src}">`;
+        userGallery.appendChild(uItem);
+      });
+
+      // Eventos de selección para el usuario
+      document.querySelectorAll('.user-frame-item').forEach(item => {
+        item.addEventListener('click', () => {
+          document.querySelectorAll('.user-frame-item').forEach(i => i.classList.remove('active'));
+          item.classList.add('active');
+          selectedFrameIndex = parseInt(item.dataset.index);
+          const overlay = document.getElementById('live-frame-overlay');
+          if (selectedFrameIndex >= 0) {
+            overlay.src = savedFrames[selectedFrameIndex];
+            overlay.style.display = 'block';
+          } else {
+            overlay.style.display = 'none';
+          }
+        });
+      });
+    }
+
+    window.deleteFrame = (idx) => {
+      savedFrames.splice(idx, 1);
+      localStorage.setItem('pb_frames', JSON.stringify(savedFrames));
+      if (selectedFrameIndex === idx) selectedFrameIndex = -1;
+      renderFrames();
+    };
+
+    // Subir marcos PNG en Admin
+    document.getElementById('admin-upload-frame').addEventListener('change', (e) => {
+      Array.from(e.target.files).forEach(file => {
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          savedFrames.push(ev.target.result);
+          try {
+            localStorage.setItem('pb_frames', JSON.stringify(savedFrames));
+          } catch (err) {
+            alert('Memoria llena: intenta usar archivos PNG más ligeros (menos de 1MB).');
+          }
+          renderFrames();
+        };
+        reader.readAsDataURL(file);
+      });
+    });
+
+    // Subir tipografía en Admin
+    document.getElementById('admin-upload-font').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        customFontData = ev.target.result;
+        localStorage.setItem('pb_font', customFontData);
+        applyCustomFont(customFontData);
+      };
+      reader.readAsDataURL(file);
+    });
+
+    // Navegación Admin <-> Bienvenida
+    document.getElementById('btn-launch-kiosk').addEventListener('click', () => {
+      const title = document.getElementById('admin-event-title').value || 'MI EVENTO ✨';
+      const sub = document.getElementById('admin-welcome-sub').value || '¡Posa y sonríe!';
+      document.getElementById('welcome-title-display').textContent = title;
+      document.getElementById('welcome-subtitle-display').textContent = sub;
+      showScreen('welcome-screen');
+    });
+
+    document.getElementById('btn-open-admin').addEventListener('click', () => {
+      const pin = document.getElementById('admin-pin').value || '1234';
+      const entered = prompt('Ingresa el PIN de Administrador:');
+      if (entered === pin) showScreen('admin-screen');
+      else if (entered !== null) alert('PIN incorrecto');
+    });
+
+    // Navegación Bienvenida -> Cabina (Cámara)
+    const video = document.getElementById('video');
+    async function startCamera() {
+      if (stream) stream.getTracks().forEach(t => t.stop());
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: currentFacingMode, width: { ideal: 1280 }, height: { ideal: 960 } },
+          audio: false
+        });
+        video.srcObject = stream;
+        video.style.transform = currentFacingMode === 'user' ? 'scaleX(-1)' : 'scaleX(1)';
+      } catch (err) {
+        alert('No se pudo abrir la cámara: ' + err.message);
+      }
+    }
+
+    function stopCamera() {
+      if (stream) {
+        stream.getTracks().forEach(t => t.stop());
+        stream = null;
+      }
+    }
+
+    document.getElementById('btn-welcome-start').addEventListener('click', () => {
+      showScreen('booth-screen');
+      startCamera();
+    });
+
+    document.getElementById('btn-back-welcome').addEventListener('click', () => {
+      stopCamera();
+      showScreen('welcome-screen');
+    });
+
+    document.getElementById('btn-switch').addEventListener('click', () => {
+      currentFacingMode = currentFacingMode === 'user' ? 'environment' : 'user';
+      startCamera();
+    });
+
+    // Opciones del Usuario
+    document.querySelectorAll('#mode-selector .chip-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#mode-selector .chip-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        totalPhotos = parseInt(btn.dataset.photos);
+      });
+    });
+
+    document.querySelectorAll('#filter-selector .chip-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#filter-selector .chip-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentFilter = btn.dataset.filter;
+        video.className = `filter-${currentFilter}`;
+      });
+    });
+
+    document.querySelectorAll('.color-dot').forEach(dot => {
+      dot.addEventListener('click', () => {
+        document.querySelectorAll('.color-dot').forEach(d => d.classList.remove('active'));
+        dot.classList.add('active');
+        frameBg = dot.dataset.bg;
+        frameText = dot.dataset.text;
+      });
+    });
+
+    // Captura de fotos
+    const sleep = ms => new Promise(res => setTimeout(res, ms));
+    function triggerFlash() {
+      const flash = document.getElementById('flash');
+      flash.style.opacity = '1';
+      playBeep(1100, 0.18);
+      setTimeout(() => { flash.style.opacity = '0'; }, 150);
+    }
+
+    document.getElementById('btn-start').addEventListener('click', async () => {
+      const btnStart = document.getElementById('btn-start');
+      const countdownEl = document.getElementById('countdown');
+      const statusBadge = document.getElementById('status-badge');
+      btnStart.disabled = true;
+
+      const captured = [];
+      const activeFrameImg = selectedFrameIndex >= 0 ? new Image() : null;
+      if (activeFrameImg) activeFrameImg.src = savedFrames[selectedFrameIndex];
+
+      for (let i = 1; i <= totalPhotos; i++) {
+        statusBadge.textContent = totalPhotos > 1 ? `Foto ${i} de ${totalPhotos} - ¡Prepárate!` : '¡Sonríe!';
+        for (let c = 3; c > 0; c--) {
+          countdownEl.textContent = c;
+          playBeep(650, 0.1);
+          await sleep(1000);
+        }
+        countdownEl.textContent = '';
+        triggerFlash();
+
+        const tempCanvas = document.createElement('canvas');
+        tempCanvas.width = video.videoWidth;
+        tempCanvas.height = video.videoHeight;
+        const tCtx = tempCanvas.getContext('2d');
+        tCtx.filter = filterMap[currentFilter];
+
+        if (currentFacingMode === 'user') {
+          tCtx.translate(tempCanvas.width, 0);
+          tCtx.scale(-1, 1);
+        }
+        tCtx.drawImage(video, 0, 0, tempCanvas.width, tempCanvas.height);
+
+        tCtx.setTransform(1, 0, 0, 1, 0, 0);
+        tCtx.filter = 'none';
+        if (activeFrameImg) {
+          tCtx.drawImage(activeFrameImg, 0, 0, tempCanvas.width, tempCanvas.height);
+        }
+
+        captured.push(tempCanvas);
+        if (i < totalPhotos) await sleep(800);
+      }
+
+      generateFinalStrip(captured);
+      btnStart.disabled = false;
+      statusBadge.textContent = 'Elige tu diseño y presiona Tomar Fotos';
+    });
+
+    function generateFinalStrip(photos) {
+      const canvas = document.getElementById('canvas');
+      const ctx = canvas.getContext('2d');
+      const photoW = photos.length === 1 ? 900 : 600;
+      const photoH = photos.length === 1 ? 675 : 450;
+      const padding = 32;
+      const footerH = 115;
+
+      canvas.width = photoW + (padding * 2);
+      canvas.height = (photoH * photos.length) + (padding * (photos.length + 1)) + footerH;
+
+      ctx.fillStyle = frameBg;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      photos.forEach((photo, index) => {
+        const y = padding + index * (photoH + padding);
+        ctx.drawImage(photo, padding, y, photoW, photoH);
+      });
+
+      const title = document.getElementById('admin-event-title').value || 'MI EVENTO ✨';
+      ctx.fillStyle = frameText;
+      ctx.font = `bold 34px "${customFontName}", sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.fillText(title, canvas.width / 2, canvas.height - 62);
+
+      ctx.globalAlpha = 0.75;
+      ctx.font = '18px sans-serif';
+      ctx.fillText(new Date().toLocaleDateString('es-MX'), canvas.width / 2, canvas.height - 26);
+      ctx.globalAlpha = 1.0;
+
+      document.getElementById('final-strip').src = canvas.toDataURL('image/png');
+      stopCamera();
+      showScreen('result-screen');
+    }
+
+    document.getElementById('btn-download').addEventListener('click', () => {
+      const link = document.createElement('a');
+      link.download = `photobooth-${Date.now()}.png`;
+      link.href = document.getElementById('final-strip').src;
+      link.click();
+    });
+
+    document.getElementById('btn-retake').addEventListener('click', () => {
+      showScreen('booth-screen');
+      startCamera();
+    });
+
+    document.getElementById('btn-finish-session').addEventListener('click', () => {
+      showScreen('welcome-screen');
+    });
+
+    // Inicializar
+    renderFrames();
+  </script>
+</body>
+</html>
