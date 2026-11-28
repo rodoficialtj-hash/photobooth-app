@@ -548,13 +548,20 @@
       overflow: hidden;
     }
 
-    video {
+    video, #phone-stream-img {
       position: absolute;
       inset: 0;
       width: 100%;
       height: 100%;
       object-fit: cover;
+    }
+
+    video {
       transform: scaleX(-1);
+    }
+
+    #phone-stream-img {
+      display: none;
     }
 
     .filter-normal { filter: none; }
@@ -695,18 +702,18 @@
     <div class="admin-header">
       <div>
         <h2>⚙️ Panel de Administrador</h2>
-        <p style="color:#a4a4b2; font-size:0.88rem;">Configura cámara principal, marcos, imagen de inicio y textos.</p>
+        <p style="color:#a4a4b2; font-size:0.88rem;">Elige marcos o logos desde tus fotos, configura cámara y textos.</p>
       </div>
       <button type="button" class="btn-launch" id="btn-launch-kiosk">✨ Ir a Pantalla de Inicio</button>
     </div>
 
     <div class="admin-grid">
       <div class="admin-card">
-        <h3>1. Marcos PNG para Usuarios</h3>
-        <p>Sube marcos PNG transparentes para elegir en la segunda pantalla.</p>
+        <h3>1. Marcos o Logos desde tus Fotos</h3>
+        <p>Abre tus fotos/imágenes para cargar marcos PNG o logos del evento.</p>
         <label class="upload-zone">
-          ➕ Subir Marcos PNG
-          <input type="file" id="admin-upload-frame" accept="image/png" multiple style="display:none;">
+          🖼️ Elegir Marcos o Logos de Fotos
+          <input type="file" id="admin-upload-frame" accept="image/png,image/jpeg,image/webp" multiple style="display:none;">
         </label>
         <div id="frames-list"></div>
       </div>
@@ -734,13 +741,19 @@
       </div>
 
       <div class="admin-card">
-        <h3>3. Cámara Principal, Textos y PIN</h3>
-        <label style="font-size:0.82rem; color:#ccc;">Cámara principal (interna o externa USB):</label>
+        <h3>3. Cámara Principal y Celular en Red Local</h3>
+        <label style="font-size:0.82rem; color:#ccc;">Cámara principal:</label>
         <select id="admin-camera-select" class="admin-select">
-          <option value="auto">Automática / Interna de tablet</option>
+          <option value="auto">Automática / Prioridad USB externa</option>
+          <option value="phone-stream">📱 Celular por Red Local (MJPEG / IP)</option>
         </select>
-        <button type="button" class="upload-zone" id="btn-refresh-cameras" style="padding:9px; font-size:0.82rem;">🔄 Detectar cámaras conectadas</button>
+        <button type="button" class="upload-zone" id="btn-refresh-cameras" style="padding:9px; font-size:0.82rem;">🔄 Detectar cámaras USB conectadas</button>
         <span id="camera-detect-status" style="font-size:0.8rem; color:#93c5fd;">Cámaras detectadas: revisando...</span>
+
+        <div id="phone-url-box" style="display:none; flex-direction:column; gap:6px;">
+          <label style="font-size:0.82rem; color:#f3b5a8;">URL de video del celular (misma red / hotspot):</label>
+          <input type="text" id="admin-phone-stream-url" placeholder="http://192.168.43.2:8080/video">
+        </div>
 
         <label style="font-size:0.82rem; color:#ccc;">Título en la tira / evento:</label>
         <input type="text" id="admin-event-title" value="NUESTRO EVENTO ✨">
@@ -831,7 +844,7 @@
 
       <div class="expanded-drawer open" id="drawer-frames">
         <div class="drawer-header">
-          <span>🖼️ Elegir Marco</span>
+          <span>🖼️ Elegir Marco o Logo</span>
           <span style="font-size:0.78rem; opacity:0.7;">Se refleja en el icono</span>
         </div>
         <div id="picker-frames-gallery">
@@ -889,6 +902,7 @@
   <!-- 3. CÁMARA LIMPIA SIN RECTÁNGULO BLANCO -->
   <div id="booth-screen" class="screen">
     <video id="video" class="filter-normal" autoplay playsinline></video>
+    <img id="phone-stream-img" class="filter-normal" crossorigin="anonymous" alt="Cámara celular">
     <img id="live-frame-overlay" alt="Marco seleccionado">
     <button type="button" id="btn-back-picker">← Menú</button>
     <div id="status-badge">1 Foto · Sin marco</div>
@@ -934,12 +948,15 @@
     let customFontData = null;
     let customWelcomeImg = DEFAULT_WELCOME_IMAGE || null;
     let preferredCameraId = 'auto';
+    let phoneStreamUrl = '';
     let knownDeviceIds = new Set();
+    let activeIsExternalOrPhone = false;
 
     try {
       customFontData = localStorage.getItem('pb_font') || null;
       customWelcomeImg = localStorage.getItem('pb_welcome_bg') || DEFAULT_WELCOME_IMAGE || null;
       preferredCameraId = localStorage.getItem('pb_preferred_cam') || 'auto';
+      phoneStreamUrl = localStorage.getItem('pb_phone_stream_url') || '';
     } catch (e) {}
 
     let selectedFrameIndex = -1;
@@ -958,6 +975,13 @@
       sepia: 'sepia(80%) contrast(1.1)',
       bright: 'brightness(1.12) contrast(1.08) saturate(1.15)'
     };
+
+    function syncPhoneUrlBox() {
+      const box = document.getElementById('phone-url-box');
+      const input = document.getElementById('admin-phone-stream-url');
+      if (input && phoneStreamUrl) input.value = phoneStreamUrl;
+      if (box) box.style.display = preferredCameraId === 'phone-stream' ? 'flex' : 'none';
+    }
 
     function showScreen(id) {
       document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
@@ -1127,28 +1151,35 @@
         }
         knownDeviceIds = currentIds;
 
-        select.innerHTML = `<option value="auto">Automática / Interna de tablet</option>`;
+        select.innerHTML = `
+          <option value="auto">Automática / Prioridad USB externa</option>
+          <option value="phone-stream">📱 Celular por Red Local (MJPEG / IP)</option>
+        `;
+
         cams.forEach((cam, index) => {
           const label = cam.label || `Cámara ${index + 1}`;
           const opt = document.createElement('option');
           opt.value = cam.deviceId;
           opt.textContent = label;
-          if (cam.deviceId === preferredCameraId) opt.selected = true;
           select.appendChild(opt);
         });
 
+        select.value = preferredCameraId;
+        if (!select.value) select.value = 'auto';
+
         if (statusEl) {
           statusEl.textContent = cams.length > 1
-            ? `Detectadas ${cams.length} cámaras (posible cámara externa lista)`
-            : `Cámaras detectadas: ${cams.length}`;
+            ? `Detectadas ${cams.length} cámaras (cámara USB lista)`
+            : `Cámaras internas/USB detectadas: ${cams.length}`;
         }
 
         if (newExternalCam) {
           preferredCameraId = newExternalCam.deviceId;
           select.value = preferredCameraId;
+          syncPhoneUrlBox();
           try { localStorage.setItem('pb_preferred_cam', preferredCameraId); } catch (err) {}
           if (statusEl) {
-            statusEl.textContent = `Cámara externa detectada: ${newExternalCam.label || 'USB/HDMI'}`;
+            statusEl.textContent = `Cámara externa detectada: ${newExternalCam.label || 'USB'}`;
           }
         }
       } catch (e) {}
@@ -1170,8 +1201,45 @@
 
     document.getElementById('admin-camera-select').addEventListener('change', (e) => {
       preferredCameraId = e.target.value;
+      syncPhoneUrlBox();
       try { localStorage.setItem('pb_preferred_cam', preferredCameraId); } catch (err) {}
     });
+
+    document.getElementById('admin-phone-stream-url').addEventListener('input', (e) => {
+      phoneStreamUrl = e.target.value.trim();
+      try { localStorage.setItem('pb_phone_stream_url', phoneStreamUrl); } catch (err) {}
+    });
+
+    function optimizeImageForStorage(dataUrl, maxDim = 1280) {
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => {
+          let w = img.width;
+          let h = img.height;
+          if (w > maxDim || h > maxDim) {
+            if (w >= h) {
+              h = Math.round((h * maxDim) / w);
+              w = maxDim;
+            } else {
+              w = Math.round((w * maxDim) / h);
+              h = maxDim;
+            }
+          }
+          const c = document.createElement('canvas');
+          c.width = w;
+          c.height = h;
+          const ctx = c.getContext('2d');
+          ctx.drawImage(img, 0, 0, w, h);
+          try {
+            resolve(c.toDataURL('image/png'));
+          } catch (e) {
+            resolve(dataUrl);
+          }
+        };
+        img.onerror = () => resolve(dataUrl);
+        img.src = dataUrl;
+      });
+    }
 
     function renderFrames() {
       const adminList = document.getElementById('frames-list');
@@ -1216,12 +1284,13 @@
     document.getElementById('admin-upload-frame').addEventListener('change', (e) => {
       Array.from(e.target.files).forEach(file => {
         const reader = new FileReader();
-        reader.onload = (ev) => {
-          savedFrames.push(ev.target.result);
+        reader.onload = async (ev) => {
+          const optimized = await optimizeImageForStorage(ev.target.result, 1280);
+          savedFrames.push(optimized);
           try {
             localStorage.setItem('pb_frames', JSON.stringify(savedFrames));
           } catch {
-            alert('Almacenamiento lleno: usa imágenes PNG más ligeras.');
+            alert('Almacenamiento lleno: borra algún marco anterior para guardar más.');
           }
           renderFrames();
         };
@@ -1266,6 +1335,7 @@
       const pin = document.getElementById('admin-pin').value || '1234';
       const entered = prompt('PIN de Administrador:');
       if (entered === pin) {
+        syncPhoneUrlBox();
         refreshCameraList(false);
         showScreen('admin-screen');
       } else if (entered !== null) {
@@ -1298,16 +1368,67 @@
     });
 
     const video = document.getElementById('video');
-    async function startCamera() {
-      if (stream) stream.getTracks().forEach(t => t.stop());
-      try {
-        const constraints = preferredCameraId && preferredCameraId !== 'auto'
-          ? { video: { deviceId: { exact: preferredCameraId }, width: { ideal: 1280 }, height: { ideal: 960 } }, audio: false }
-          : { video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 960 } }, audio: false };
+    const phoneImg = document.getElementById('phone-stream-img');
 
-        stream = await navigator.mediaDevices.getUserMedia(constraints);
+    async function tryOpenWithFallbackResolutions(videoConstraintBase) {
+      const profiles = [
+        { width: { ideal: 1920 }, height: { ideal: 1080 } },
+        { width: { ideal: 1280 }, height: { ideal: 960 } },
+        { width: { ideal: 640 }, height: { ideal: 480 } }
+      ];
+      for (const res of profiles) {
+        try {
+          return await navigator.mediaDevices.getUserMedia({
+            video: { ...videoConstraintBase, ...res },
+            audio: false
+          });
+        } catch (err) {}
+      }
+      return await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+    }
+
+    async function startCamera() {
+      stopCamera();
+
+      if (preferredCameraId === 'phone-stream') {
+        activeIsExternalOrPhone = true;
+        video.style.display = 'none';
+        phoneImg.style.display = 'block';
+        phoneImg.className = `filter-${currentFilter}`;
+        if (!phoneStreamUrl) {
+          alert('Configura primero la URL del celular en ⚙️ Admin.');
+          return;
+        }
+        phoneImg.src = phoneStreamUrl;
+        return;
+      }
+
+      phoneImg.style.display = 'none';
+      video.style.display = 'block';
+
+      try {
+        let targetDeviceId = preferredCameraId;
+
+        if (targetDeviceId === 'auto' && navigator.mediaDevices && navigator.mediaDevices.enumerateDevices) {
+          const devices = await navigator.mediaDevices.enumerateDevices();
+          const cams = devices.filter(d => d.kind === 'videoinput');
+          const externalCam = cams.find(c => c.deviceId && !/front|back|facing|user|environment/i.test(c.label || ''));
+          if (externalCam && cams.length > 1) {
+            targetDeviceId = externalCam.deviceId;
+          }
+        }
+
+        if (targetDeviceId && targetDeviceId !== 'auto') {
+          activeIsExternalOrPhone = true;
+          stream = await tryOpenWithFallbackResolutions({ deviceId: { exact: targetDeviceId } });
+          video.style.transform = 'scaleX(1)';
+        } else {
+          activeIsExternalOrPhone = false;
+          stream = await tryOpenWithFallbackResolutions({ facingMode: 'user' });
+          video.style.transform = 'scaleX(-1)';
+        }
+
         video.srcObject = stream;
-        video.style.transform = preferredCameraId === 'auto' ? 'scaleX(-1)' : 'scaleX(1)';
         refreshCameraList(false);
       } catch (err) {
         alert('Error al acceder a la cámara: ' + err.message);
@@ -1319,6 +1440,7 @@
         stream.getTracks().forEach(t => t.stop());
         stream = null;
       }
+      phoneImg.removeAttribute('src');
     }
 
     document.getElementById('btn-proceed-to-camera').addEventListener('click', () => {
@@ -1349,6 +1471,7 @@
         btn.classList.add('active');
         currentFilter = btn.dataset.filter;
         video.className = `filter-${currentFilter}`;
+        phoneImg.className = `filter-${currentFilter}`;
       });
     });
 
@@ -1367,6 +1490,45 @@
       flash.style.opacity = '1';
       playBeep(1050, 0.16);
       setTimeout(() => { flash.style.opacity = '0'; }, 150);
+    }
+
+    function captureCurrentFrameToCanvas(frameImg) {
+      const tempCanvas = document.createElement('canvas');
+      let w = 1280;
+      let h = 960;
+      let sourceEl = video;
+
+      if (preferredCameraId === 'phone-stream') {
+        sourceEl = phoneImg;
+        w = phoneImg.naturalWidth || 1280;
+        h = phoneImg.naturalHeight || 960;
+      } else {
+        w = video.videoWidth || 1280;
+        h = video.videoHeight || 960;
+      }
+
+      tempCanvas.width = w;
+      tempCanvas.height = h;
+      const tCtx = tempCanvas.getContext('2d');
+      tCtx.filter = filterMap[currentFilter];
+
+      if (!activeIsExternalOrPhone && preferredCameraId !== 'phone-stream') {
+        tCtx.translate(w, 0);
+        tCtx.scale(-1, 1);
+      }
+
+      try {
+        tCtx.drawImage(sourceEl, 0, 0, w, h);
+      } catch (e) {
+        alert('No se pudo capturar el cuadro del celular (verifica conexión o CORS en red local).');
+      }
+
+      tCtx.setTransform(1, 0, 0, 1, 0, 0);
+      tCtx.filter = 'none';
+      if (frameImg) {
+        tCtx.drawImage(frameImg, 0, 0, w, h);
+      }
+      return tempCanvas;
     }
 
     document.getElementById('btn-start').addEventListener('click', async () => {
@@ -1389,25 +1551,7 @@
         countdownEl.textContent = '';
         triggerFlash();
 
-        const tempCanvas = document.createElement('canvas');
-        tempCanvas.width = video.videoWidth || 1280;
-        tempCanvas.height = video.videoHeight || 960;
-        const tCtx = tempCanvas.getContext('2d');
-        tCtx.filter = filterMap[currentFilter];
-
-        if (preferredCameraId === 'auto') {
-          tCtx.translate(tempCanvas.width, 0);
-          tCtx.scale(-1, 1);
-        }
-        tCtx.drawImage(video, 0, 0, tempCanvas.width, tempCanvas.height);
-
-        tCtx.setTransform(1, 0, 0, 1, 0, 0);
-        tCtx.filter = 'none';
-        if (frameImg) {
-          tCtx.drawImage(frameImg, 0, 0, tempCanvas.width, tempCanvas.height);
-        }
-
-        captured.push(tempCanvas);
+        captured.push(captureCurrentFrameToCanvas(frameImg));
         if (i < totalPhotos) await sleep(800);
       }
 
@@ -1485,6 +1629,7 @@
       showScreen('welcome-screen');
     });
 
+    syncPhoneUrlBox();
     applyWelcomeImage(customWelcomeImg);
     if (customFontData) applyCustomFont(customFontData);
     renderFrames();
