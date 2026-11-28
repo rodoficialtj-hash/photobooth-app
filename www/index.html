@@ -384,7 +384,6 @@
     .tile-square.sage { background: var(--tile-sage); color: #ffffff; }
     .tile-square.sand { background: var(--tile-sand); color: var(--theme-ink); }
 
-    /* Miniatura del marco activo dentro del icono MARCOS */
     #frame-tile-preview-img {
       position: absolute;
       inset: 14%;
@@ -634,7 +633,6 @@
       z-index: 9;
     }
 
-    /* Ícono limpio sin rectángulo blanco de fondo */
     .btn-camera-icon-trigger {
       background: transparent;
       border: none;
@@ -739,9 +737,10 @@
         <h3>3. Cámara Principal, Textos y PIN</h3>
         <label style="font-size:0.82rem; color:#ccc;">Cámara principal (interna o externa USB):</label>
         <select id="admin-camera-select" class="admin-select">
-          <option value="auto">Automática / Frontal de tablet</option>
+          <option value="auto">Automática / Interna de tablet</option>
         </select>
         <button type="button" class="upload-zone" id="btn-refresh-cameras" style="padding:9px; font-size:0.82rem;">🔄 Detectar cámaras conectadas</button>
+        <span id="camera-detect-status" style="font-size:0.8rem; color:#93c5fd;">Cámaras detectadas: revisando...</span>
 
         <label style="font-size:0.82rem; color:#ccc;">Título en la tira / evento:</label>
         <input type="text" id="admin-event-title" value="NUESTRO EVENTO ✨">
@@ -773,7 +772,7 @@
     </div>
   </div>
 
-  <!-- 2.5 SEGUNDA PANTALLA: MENÚ CON TARJETAS QUE SE DESPLIEGAN -->
+  <!-- 2.5 SEGUNDA PANTALLA: MENÚ CON TARJETAS DESPLEGABLES -->
   <div id="picker-screen" class="screen">
     <div class="picker-inner">
       <div class="picker-header">
@@ -935,6 +934,8 @@
     let customFontData = null;
     let customWelcomeImg = DEFAULT_WELCOME_IMAGE || null;
     let preferredCameraId = 'auto';
+    let knownDeviceIds = new Set();
+
     try {
       customFontData = localStorage.getItem('pb_font') || null;
       customWelcomeImg = localStorage.getItem('pb_welcome_bg') || DEFAULT_WELCOME_IMAGE || null;
@@ -1106,13 +1107,27 @@
       } catch (err) {}
     }
 
-    async function refreshCameraList() {
+    async function refreshCameraList(notifyExternal = false) {
       const select = document.getElementById('admin-camera-select');
+      const statusEl = document.getElementById('camera-detect-status');
       if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return;
+
       try {
         const devices = await navigator.mediaDevices.enumerateDevices();
         const cams = devices.filter(d => d.kind === 'videoinput');
-        select.innerHTML = `<option value="auto">Automática / Frontal de tablet</option>`;
+        const currentIds = new Set(cams.map(c => c.deviceId));
+
+        let newExternalCam = null;
+        if (notifyExternal) {
+          newExternalCam = cams.find(c =>
+            c.deviceId &&
+            !knownDeviceIds.has(c.deviceId) &&
+            !/front|back|facing/i.test(c.label || '')
+          );
+        }
+        knownDeviceIds = currentIds;
+
+        select.innerHTML = `<option value="auto">Automática / Interna de tablet</option>`;
         cams.forEach((cam, index) => {
           const label = cam.label || `Cámara ${index + 1}`;
           const opt = document.createElement('option');
@@ -1121,7 +1136,28 @@
           if (cam.deviceId === preferredCameraId) opt.selected = true;
           select.appendChild(opt);
         });
+
+        if (statusEl) {
+          statusEl.textContent = cams.length > 1
+            ? `Detectadas ${cams.length} cámaras (posible cámara externa lista)`
+            : `Cámaras detectadas: ${cams.length}`;
+        }
+
+        if (newExternalCam) {
+          preferredCameraId = newExternalCam.deviceId;
+          select.value = preferredCameraId;
+          try { localStorage.setItem('pb_preferred_cam', preferredCameraId); } catch (err) {}
+          if (statusEl) {
+            statusEl.textContent = `Cámara externa detectada: ${newExternalCam.label || 'USB/HDMI'}`;
+          }
+        }
       } catch (e) {}
+    }
+
+    if (navigator.mediaDevices && navigator.mediaDevices.addEventListener) {
+      navigator.mediaDevices.addEventListener('devicechange', () => {
+        refreshCameraList(true);
+      });
     }
 
     document.getElementById('btn-refresh-cameras').addEventListener('click', async () => {
@@ -1129,7 +1165,7 @@
         const tempStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
         tempStream.getTracks().forEach(t => t.stop());
       } catch (e) {}
-      await refreshCameraList();
+      await refreshCameraList(false);
     });
 
     document.getElementById('admin-camera-select').addEventListener('change', (e) => {
@@ -1230,7 +1266,7 @@
       const pin = document.getElementById('admin-pin').value || '1234';
       const entered = prompt('PIN de Administrador:');
       if (entered === pin) {
-        refreshCameraList();
+        refreshCameraList(false);
         showScreen('admin-screen');
       } else if (entered !== null) {
         alert('PIN incorrecto');
@@ -1272,7 +1308,7 @@
         stream = await navigator.mediaDevices.getUserMedia(constraints);
         video.srcObject = stream;
         video.style.transform = preferredCameraId === 'auto' ? 'scaleX(-1)' : 'scaleX(1)';
-        refreshCameraList();
+        refreshCameraList(false);
       } catch (err) {
         alert('Error al acceder a la cámara: ' + err.message);
       }
