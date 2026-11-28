@@ -755,4 +755,541 @@
               <button class="opt-pill active" type="button" data-template="single" data-photos="1" data-label="1 Foto">1 Foto</button>
               <button class="opt-pill" type="button" data-template="strip3" data-photos="3" data-label="Tira de 3">Tira de 3</button>
               <button class="opt-pill" type="button" data-template="strip4" data-photos="4" data-label="Tira de 4">Tira de 4</button>
-              <button class="opt-pill" type="button" data-template="grid4" data-photos="4" data-label="Cuadrícula 2×2">Cuadrícula 2×2</button
+              <button class="opt-pill" type="button" data-template="grid4" data-photos="4" data-label="Cuadrícula 2×2">Cuadrícula 2×2</button>
+            </div>
+          </div>
+        </details>
+
+        <details class="menu-dropdown">
+          <summary>✨ Filtros</summary>
+          <div class="dropdown-body">
+            <div class="option-grid" id="filter-selector">
+              <button class="opt-pill active" type="button" data-filter="normal">Normal</button>
+              <button class="opt-pill" type="button" data-filter="bw">B / N</button>
+              <button class="opt-pill" type="button" data-filter="sepia">Vintage</button>
+              <button class="opt-pill" type="button" data-filter="bright">Luminoso</button>
+            </div>
+          </div>
+        </details>
+
+        <details class="menu-dropdown">
+          <summary>🎨 Colores de Tira</summary>
+          <div class="dropdown-body">
+            <div class="color-row" id="color-selector">
+              <button class="swatch-btn active" type="button" id="auto-swatch-btn" data-bg="#ffffff" data-text="#1d2226" style="background:#ffffff;" title="Color del tema"></button>
+              <button class="swatch-btn" type="button" data-bg="#f4e6e0" data-text="#4a2c26" style="background:#f4e6e0;" title="Rubor"></button>
+              <button class="swatch-btn" type="button" data-bg="#e6ede6" data-text="#233626" style="background:#e6ede6;" title="Salvia"></button>
+              <button class="swatch-btn" type="button" data-bg="#1d1b1a" data-text="#ffffff" style="background:#1d1b1a;" title="Carbón"></button>
+              <button class="swatch-btn" type="button" data-bg="#efe8f5" data-text="#38284a" style="background:#efe8f5;" title="Lavanda"></button>
+            </div>
+          </div>
+        </details>
+      </div>
+
+      <div class="picker-actions">
+        <button class="btn-secondary-action" type="button" id="btn-picker-back">← Inicio</button>
+        <button class="btn-primary-action" type="button" id="btn-proceed-to-camera">📸 IR A LA CÁMARA</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. CÁMARA LIMPIA SOLO CON BOTÓN REDONDO -->
+  <div id="booth-screen" class="screen">
+    <video id="video" class="filter-normal" autoplay playsinline></video>
+    <img id="live-frame-overlay" alt="Marco seleccionado">
+    <button type="button" id="btn-back-picker">← Estilo</button>
+    <div id="status-badge">1 Foto · Sin marco</div>
+    <div id="countdown"></div>
+    <div id="flash"></div>
+
+    <div class="shutter-wrapper">
+      <button type="button" class="btn-shutter-round" id="btn-start" aria-label="Tomar foto">📸</button>
+    </div>
+  </div>
+
+  <!-- 4. RESULTADO -->
+  <div id="result-screen" class="screen">
+    <img id="final-strip" alt="Resultado final">
+    <div class="result-panel">
+      <h2 style="font-size:1.6rem;">¡Lista tu foto!</h2>
+      <button type="button" class="btn-primary-action" id="btn-download" style="width:100%;">💾 Guardar Foto</button>
+      <button type="button" class="btn-ghost" id="btn-retake">🔁 Tomar Otra</button>
+      <button type="button" class="btn-ghost" id="btn-finish-session">🏠 Volver a TAP to START</button>
+    </div>
+  </div>
+
+  <canvas id="canvas" style="display:none;"></canvas>
+
+  <script>
+    const DEFAULT_WELCOME_IMAGE = "";
+
+    let savedFrames = [];
+    try {
+      savedFrames = JSON.parse(localStorage.getItem('pb_frames') || '[]');
+    } catch (e) {
+      savedFrames = [];
+    }
+
+    let customFontName = "'Georgia', 'Times New Roman', serif";
+    let customFontData = null;
+    let customWelcomeImg = DEFAULT_WELCOME_IMAGE || null;
+    try {
+      customFontData = localStorage.getItem('pb_font') || null;
+      customWelcomeImg = localStorage.getItem('pb_welcome_bg') || DEFAULT_WELCOME_IMAGE || null;
+    } catch (e) {}
+
+    let selectedFrameIndex = -1;
+    let currentTemplate = 'single';
+    let currentTemplateLabel = '1 Foto';
+    let totalPhotos = 1;
+    let currentFilter = 'normal';
+    let frameBg = '#ffffff';
+    let frameText = '#1d2226';
+    let currentFacingMode = 'user';
+    let stream = null;
+    let audioCtx = null;
+
+    const filterMap = {
+      normal: 'none',
+      bw: 'grayscale(100%) contrast(1.2)',
+      sepia: 'sepia(80%) contrast(1.1)',
+      bright: 'brightness(1.12) contrast(1.08) saturate(1.15)'
+    };
+
+    function showScreen(id) {
+      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+      const target = document.getElementById(id);
+      if (target) target.classList.add('active');
+    }
+
+    function updateLabels() {
+      const frameTextLabel = selectedFrameIndex >= 0 ? `Marco #${selectedFrameIndex + 1}` : 'Sin marco';
+      document.getElementById('picker-summary-badge').textContent = `${frameTextLabel} · ${currentTemplateLabel}`;
+      document.getElementById('status-badge').textContent = `${currentTemplateLabel} · ${frameTextLabel}`;
+    }
+
+    function syncLiveFrameOverlay() {
+      const overlay = document.getElementById('live-frame-overlay');
+      if (selectedFrameIndex >= 0 && savedFrames[selectedFrameIndex]) {
+        overlay.src = savedFrames[selectedFrameIndex];
+        overlay.style.display = 'block';
+      } else {
+        overlay.style.display = 'none';
+      }
+      updateLabels();
+    }
+
+    function playBeep(freq = 640, duration = 0.11) {
+      try {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextClass) return;
+        if (!audioCtx) audioCtx = new AudioContextClass();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.frequency.value = freq;
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        gain.gain.exponentialRampToValueAtTime(0.00001, audioCtx.currentTime + duration);
+        osc.stop(audioCtx.currentTime + duration);
+      } catch (e) {}
+    }
+
+    function extractAndApplyThemeFromImage(imgElement) {
+      try {
+        const sampleCanvas = document.createElement('canvas');
+        const ctx = sampleCanvas.getContext('2d');
+        sampleCanvas.width = 48;
+        sampleCanvas.height = 48;
+        ctx.drawImage(imgElement, 0, 0, 48, 48);
+        const data = ctx.getImageData(0, 0, 48, 48).data;
+
+        let rSum = 0, gSum = 0, bSum = 0, count = 0;
+        let darkR = 61, darkG = 79, darkB = 89, lowestLum = 999;
+
+        for (let i = 0; i < data.length; i += 16) {
+          const r = data[i], g = data[i + 1], b = data[i + 2], a = data[i + 3];
+          if (a < 128) continue;
+          const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+          rSum += r; gSum += g; bSum += b; count++;
+
+          if (lum > 35 && lum < 175 && lum < lowestLum) {
+            lowestLum = lum;
+            darkR = r; darkG = g; darkB = b;
+          }
+        }
+
+        if (!count) return;
+        const avgR = Math.round(rSum / count);
+        const avgG = Math.round(gSum / count);
+        const avgB = Math.round(bSum / count);
+
+        const bgHex = `rgb(${avgR}, ${avgG}, ${avgB})`;
+        const softR = Math.min(255, Math.round(avgR + (255 - avgR) * 0.72));
+        const softG = Math.min(255, Math.round(avgG + (255 - avgG) * 0.72));
+        const softB = Math.min(255, Math.round(avgB + (255 - avgB) * 0.72));
+        const softHex = `rgb(${softR}, ${softG}, ${softB})`;
+
+        const borderR = Math.max(0, Math.round(avgR * 0.85));
+        const borderG = Math.max(0, Math.round(avgG * 0.85));
+        const borderB = Math.max(0, Math.round(avgB * 0.85));
+        const borderHex = `rgb(${borderR}, ${borderG}, ${borderB})`;
+
+        const accentHex = `rgb(${darkR}, ${darkG}, ${darkB})`;
+        const accentLum = 0.299 * darkR + 0.587 * darkG + 0.114 * darkB;
+        const accentContrast = accentLum > 145 ? '#1b1e22' : '#ffffff';
+
+        const root = document.documentElement.style;
+        root.setProperty('--theme-bg', bgHex);
+        root.setProperty('--theme-surface', softHex);
+        root.setProperty('--theme-soft', softHex);
+        root.setProperty('--theme-border', borderHex);
+        root.setProperty('--theme-ink', '#1d2226');
+        root.setProperty('--theme-accent', accentHex);
+        root.setProperty('--theme-accent-contrast', accentContrast);
+
+        document.getElementById('dot-bg').style.background = bgHex;
+        document.getElementById('dot-soft').style.background = softHex;
+        document.getElementById('dot-accent').style.background = accentHex;
+
+        const autoSwatch = document.getElementById('auto-swatch-btn');
+        autoSwatch.dataset.bg = softHex;
+        autoSwatch.dataset.text = '#1d2226';
+        autoSwatch.style.background = softHex;
+        if (autoSwatch.classList.contains('active')) {
+          frameBg = softHex;
+          frameText = '#1d2226';
+        }
+      } catch (e) {}
+    }
+
+    function applyWelcomeImage(src) {
+      const heroImg = document.getElementById('welcome-hero-img');
+      const fallbackBg = document.getElementById('welcome-default-bg');
+      if (src) {
+        heroImg.onload = () => extractAndApplyThemeFromImage(heroImg);
+        heroImg.src = src;
+        heroImg.style.display = 'block';
+        fallbackBg.style.display = 'none';
+      } else {
+        heroImg.style.display = 'none';
+        fallbackBg.style.display = 'flex';
+        document.getElementById('dot-bg').style.background = '#f6f3ee';
+        document.getElementById('dot-soft').style.background = '#ede7df';
+        document.getElementById('dot-accent').style.background = '#3d4f59';
+      }
+    }
+
+    async function applyCustomFont(base64) {
+      if (!base64 || typeof FontFace === 'undefined') return;
+      try {
+        const fontFace = new FontFace('BoothCustomFont', `url(${base64})`);
+        await fontFace.load();
+        document.fonts.add(fontFace);
+        customFontName = 'BoothCustomFont';
+        document.querySelectorAll('#welcome-screen, #welcome-screen *, #picker-screen, #picker-screen *').forEach(el => {
+          el.style.fontFamily = customFontName;
+        });
+        document.getElementById('font-status').textContent = 'Fuente personalizada activa ✅';
+      } catch (err) {}
+    }
+
+    function renderFrames() {
+      const adminList = document.getElementById('frames-list');
+      const pickerGallery = document.getElementById('picker-frames-gallery');
+
+      adminList.innerHTML = '';
+      pickerGallery.innerHTML = `<div class="user-frame-item ${selectedFrameIndex === -1 ? 'active' : ''}" data-index="-1">Ninguno</div>`;
+
+      savedFrames.forEach((src, idx) => {
+        const thumb = document.createElement('div');
+        thumb.className = 'frame-thumb';
+        thumb.innerHTML = `<img src="${src}"><button type="button" onclick="deleteFrame(${idx})">✕</button>`;
+        adminList.appendChild(thumb);
+
+        const item = document.createElement('div');
+        item.className = `user-frame-item ${selectedFrameIndex === idx ? 'active' : ''}`;
+        item.dataset.index = idx;
+        item.innerHTML = `<img src="${src}">`;
+        pickerGallery.appendChild(item);
+      });
+
+      pickerGallery.querySelectorAll('.user-frame-item').forEach(item => {
+        item.addEventListener('click', () => {
+          selectedFrameIndex = parseInt(item.dataset.index, 10);
+          pickerGallery.querySelectorAll('.user-frame-item').forEach(i => {
+            i.classList.toggle('active', parseInt(i.dataset.index, 10) === selectedFrameIndex);
+          });
+          syncLiveFrameOverlay();
+        });
+      });
+
+      syncLiveFrameOverlay();
+    }
+
+    window.deleteFrame = (idx) => {
+      savedFrames.splice(idx, 1);
+      try { localStorage.setItem('pb_frames', JSON.stringify(savedFrames)); } catch (e) {}
+      if (selectedFrameIndex === idx) selectedFrameIndex = -1;
+      renderFrames();
+    };
+
+    document.getElementById('admin-upload-frame').addEventListener('change', (e) => {
+      Array.from(e.target.files).forEach(file => {
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          savedFrames.push(ev.target.result);
+          try {
+            localStorage.setItem('pb_frames', JSON.stringify(savedFrames));
+          } catch {
+            alert('Almacenamiento lleno: usa imágenes PNG más ligeras.');
+          }
+          renderFrames();
+        };
+        reader.readAsDataURL(file);
+      });
+    });
+
+    document.getElementById('admin-upload-bg').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        customWelcomeImg = ev.target.result;
+        try {
+          localStorage.setItem('pb_welcome_bg', customWelcomeImg);
+        } catch {
+          alert('Imagen muy pesada para guardar; se mostrará mientras dure la sesión.');
+        }
+        applyWelcomeImage(customWelcomeImg);
+      };
+      reader.readAsDataURL(file);
+    });
+
+    document.getElementById('admin-upload-font').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        customFontData = ev.target.result;
+        try { localStorage.setItem('pb_font', customFontData); } catch (e) {}
+        applyCustomFont(customFontData);
+      };
+      reader.readAsDataURL(file);
+    });
+
+    document.getElementById('btn-launch-kiosk').addEventListener('click', () => {
+      document.getElementById('welcome-event-caption').textContent =
+        document.getElementById('admin-welcome-sub').value || 'Toca la pantalla para comenzar';
+      showScreen('welcome-screen');
+    });
+
+    document.getElementById('btn-open-admin').addEventListener('click', (e) => {
+      e.stopPropagation();
+      const pin = document.getElementById('admin-pin').value || '1234';
+      const entered = prompt('PIN de Administrador:');
+      if (entered === pin) showScreen('admin-screen');
+      else if (entered !== null) alert('PIN incorrecto');
+    });
+
+    document.getElementById('welcome-screen').addEventListener('click', () => {
+      showScreen('picker-screen');
+    });
+
+    document.getElementById('btn-picker-back').addEventListener('click', () => {
+      showScreen('welcome-screen');
+    });
+
+    const video = document.getElementById('video');
+    async function startCamera() {
+      if (stream) stream.getTracks().forEach(t => t.stop());
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: currentFacingMode, width: { ideal: 1280 }, height: { ideal: 960 } },
+          audio: false
+        });
+        video.srcObject = stream;
+        video.style.transform = currentFacingMode === 'user' ? 'scaleX(-1)' : 'scaleX(1)';
+      } catch (err) {
+        alert('Error al acceder a la cámara: ' + err.message);
+      }
+    }
+
+    function stopCamera() {
+      if (stream) {
+        stream.getTracks().forEach(t => t.stop());
+        stream = null;
+      }
+    }
+
+    document.getElementById('btn-proceed-to-camera').addEventListener('click', () => {
+      syncLiveFrameOverlay();
+      showScreen('booth-screen');
+      startCamera();
+    });
+
+    document.getElementById('btn-back-picker').addEventListener('click', () => {
+      stopCamera();
+      showScreen('picker-screen');
+    });
+
+    document.querySelectorAll('#template-selector .opt-pill').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#template-selector .opt-pill').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentTemplate = btn.dataset.template;
+        totalPhotos = parseInt(btn.dataset.photos, 10);
+        currentTemplateLabel = btn.dataset.label;
+        updateLabels();
+      });
+    });
+
+    document.querySelectorAll('#filter-selector .opt-pill').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#filter-selector .opt-pill').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentFilter = btn.dataset.filter;
+        video.className = `filter-${currentFilter}`;
+      });
+    });
+
+    document.querySelectorAll('#color-selector .swatch-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#color-selector .swatch-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        frameBg = btn.dataset.bg;
+        frameText = btn.dataset.text;
+      });
+    });
+
+    const sleep = ms => new Promise(res => setTimeout(res, ms));
+    function triggerFlash() {
+      const flash = document.getElementById('flash');
+      flash.style.opacity = '1';
+      playBeep(1050, 0.16);
+      setTimeout(() => { flash.style.opacity = '0'; }, 150);
+    }
+
+    document.getElementById('btn-start').addEventListener('click', async () => {
+      const btnStart = document.getElementById('btn-start');
+      const countdownEl = document.getElementById('countdown');
+      const statusBadge = document.getElementById('status-badge');
+      btnStart.disabled = true;
+
+      const captured = [];
+      const frameImg = selectedFrameIndex >= 0 ? new Image() : null;
+      if (frameImg) frameImg.src = savedFrames[selectedFrameIndex];
+
+      for (let i = 1; i <= totalPhotos; i++) {
+        statusBadge.textContent = totalPhotos > 1 ? `Foto ${i} de ${totalPhotos}` : '¡Prepárate!';
+        for (let c = 3; c > 0; c--) {
+          countdownEl.textContent = c;
+          playBeep(640, 0.1);
+          await sleep(1000);
+        }
+        countdownEl.textContent = '';
+        triggerFlash();
+
+        const tempCanvas = document.createElement('canvas');
+        tempCanvas.width = video.videoWidth || 1280;
+        tempCanvas.height = video.videoHeight || 960;
+        const tCtx = tempCanvas.getContext('2d');
+        tCtx.filter = filterMap[currentFilter];
+
+        if (currentFacingMode === 'user') {
+          tCtx.translate(tempCanvas.width, 0);
+          tCtx.scale(-1, 1);
+        }
+        tCtx.drawImage(video, 0, 0, tempCanvas.width, tempCanvas.height);
+
+        tCtx.setTransform(1, 0, 0, 1, 0, 0);
+        tCtx.filter = 'none';
+        if (frameImg) {
+          tCtx.drawImage(frameImg, 0, 0, tempCanvas.width, tempCanvas.height);
+        }
+
+        captured.push(tempCanvas);
+        if (i < totalPhotos) await sleep(800);
+      }
+
+      generateFinalLayout(captured);
+      btnStart.disabled = false;
+      updateLabels();
+    });
+
+    function generateFinalLayout(photos) {
+      const canvas = document.getElementById('canvas');
+      const ctx = canvas.getContext('2d');
+      const padding = 32;
+      const footerH = 115;
+
+      if (currentTemplate === 'grid4') {
+        const photoW = 540;
+        const photoH = 405;
+        canvas.width = (photoW * 2) + (padding * 3);
+        canvas.height = (photoH * 2) + (padding * 3) + footerH;
+
+        ctx.fillStyle = frameBg;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        photos.slice(0, 4).forEach((photo, idx) => {
+          const col = idx % 2;
+          const row = Math.floor(idx / 2);
+          const x = padding + col * (photoW + padding);
+          const y = padding + row * (photoH + padding);
+          ctx.drawImage(photo, x, y, photoW, photoH);
+        });
+      } else {
+        const photoW = currentTemplate === 'single' ? 900 : 560;
+        const photoH = currentTemplate === 'single' ? 675 : 420;
+        canvas.width = photoW + (padding * 2);
+        canvas.height = (photoH * photos.length) + (padding * (photos.length + 1)) + footerH;
+
+        ctx.fillStyle = frameBg;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        photos.forEach((photo, idx) => {
+          const y = padding + idx * (photoH + padding);
+          ctx.drawImage(photo, padding, y, photoW, photoH);
+        });
+      }
+
+      const title = document.getElementById('admin-event-title').value || 'NUESTRO EVENTO ✨';
+      ctx.fillStyle = frameText;
+      ctx.font = `bold 32px ${customFontName}`;
+      ctx.textAlign = 'center';
+      ctx.fillText(title, canvas.width / 2, canvas.height - 62);
+
+      ctx.globalAlpha = 0.72;
+      ctx.font = `18px ${customFontName}`;
+      ctx.fillText(new Date().toLocaleDateString('es-MX'), canvas.width / 2, canvas.height - 26);
+      ctx.globalAlpha = 1.0;
+
+      document.getElementById('final-strip').src = canvas.toDataURL('image/png');
+      stopCamera();
+      showScreen('result-screen');
+    }
+
+    document.getElementById('btn-download').addEventListener('click', () => {
+      const link = document.createElement('a');
+      link.download = `photobooth-${currentTemplate}-${Date.now()}.png`;
+      link.href = document.getElementById('final-strip').src;
+      link.click();
+    });
+
+    document.getElementById('btn-retake').addEventListener('click', () => {
+      showScreen('booth-screen');
+      startCamera();
+    });
+
+    document.getElementById('btn-finish-session').addEventListener('click', () => {
+      showScreen('welcome-screen');
+    });
+
+    applyWelcomeImage(customWelcomeImg);
+    if (customFontData) applyCustomFont(customFontData);
+    renderFrames();
+  </script>
+</body>
+</html>
