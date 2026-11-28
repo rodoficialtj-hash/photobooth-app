@@ -7,7 +7,6 @@
   <style>
     :root {
       --bg-cream: #f7f3ee;
-      --arch-blush: #efe4dc;
       --ink-dark: #2c2825;
       --accent-rose: #b86b5e;
       --admin-bg: #141419;
@@ -38,7 +37,7 @@
     .screen.active { display: flex; }
 
     /* =========================================
-       1. PANTALLA DE ADMINISTRADOR (MODO OSCURO)
+       1. ADMINISTRADOR
        ========================================= */
     #admin-screen {
       flex-direction: column;
@@ -47,7 +46,6 @@
       padding: 24px;
       gap: 20px;
       overflow-y: auto;
-      font-family: system-ui, -apple-system, sans-serif;
     }
 
     #admin-screen * {
@@ -161,107 +159,133 @@
     }
 
     /* =========================================
-       2. PANTALLA DE BIENVENIDA ESTILO EDITORIAL
+       2. BIENVENIDA CON IMAGEN Y "TAP TO START"
        ========================================= */
     #welcome-screen {
       position: relative;
       align-items: center;
       justify-content: center;
-      background-color: var(--bg-cream);
-      background-size: cover;
-      background-position: center;
-      padding: 24px;
+      background-color: #dce3e8;
+      padding: 20px;
       cursor: pointer;
     }
 
-    .floral-border-frame {
+    .welcome-card-wrapper {
       position: relative;
-      width: 100%;
-      max-width: 760px;
-      height: 88vh;
-      background: rgba(255, 253, 250, 0.86);
-      border: 2px solid #e4d8ce;
-      border-radius: 28px;
-      box-shadow: 0 18px 45px rgba(44, 40, 37, 0.08);
+      height: 90vh;
+      max-width: 92vw;
+      aspect-ratio: 3 / 4;
+      border-radius: 26px;
+      overflow: hidden;
+      box-shadow: 0 18px 45px rgba(44, 40, 37, 0.18);
+      border: 3px solid #ffffff;
+      background: #eef2f5;
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 24px;
-      overflow: hidden;
     }
 
-    /* Decoración botánica sutil en esquinas */
-    .floral-border-frame::before,
-    .floral-border-frame::after {
-      content: "❀ 🌿 ✿";
+    #welcome-hero-img {
       position: absolute;
-      font-size: 1.4rem;
-      color: #c79c8e;
-      opacity: 0.65;
-      letter-spacing: 6px;
-      pointer-events: none;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: none;
     }
-    .floral-border-frame::before { top: 18px; left: 22px; }
-    .floral-border-frame::after { bottom: 18px; right: 22px; }
 
-    .arch-card {
+    /* Fondo decorativo de hojas por defecto si aún no se carga imagen */
+    .welcome-default-bg {
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(circle at 12% 14%, rgba(255,255,255,0.92) 0 65px, transparent 66px),
+        radial-gradient(circle at 88% 12%, rgba(255,255,255,0.92) 0 70px, transparent 71px),
+        radial-gradient(circle at 10% 88%, rgba(255,255,255,0.92) 0 75px, transparent 76px),
+        radial-gradient(circle at 90% 88%, rgba(255,255,255,0.92) 0 72px, transparent 73px),
+        linear-gradient(180deg, #dde4ea 0%, #cfd8df 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .post-card-frame {
+      position: relative;
+      z-index: 2;
       width: 78%;
-      max-width: 440px;
       height: 82%;
-      background-color: var(--arch-blush);
-      border-top-left-radius: 240px;
-      border-top-right-radius: 240px;
-      border-bottom-left-radius: 18px;
-      border-bottom-right-radius: 18px;
+      background: #ffffff;
+      border-radius: 22px;
+      box-shadow: 0 14px 34px rgba(24, 30, 36, 0.14);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .post-inner-box {
+      width: 100%;
+      height: 76%;
+      border: 2px solid #1b1b1b;
+      background: rgba(255, 255, 255, 0.88);
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
       text-align: center;
-      padding: 36px 24px;
-      box-shadow: inset 0 0 0 1px rgba(184, 107, 94, 0.18);
+      padding: 16px;
     }
 
-    .camera-icon-top {
-      font-size: 1.5rem;
-      color: var(--accent-rose);
-      border: 1.5px solid rgba(184, 107, 94, 0.45);
-      border-radius: 10px;
-      padding: 6px 12px;
-      margin-bottom: 18px;
-      background: rgba(255, 255, 255, 0.55);
+    .tap-overlay-text {
+      position: relative;
+      z-index: 3;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      color: #1c1c1c;
+      padding: 14px 20px;
+      background: rgba(255, 255, 255, 0.78);
+      backdrop-filter: blur(2px);
+      border-radius: 14px;
     }
 
-    .tap-label {
-      font-size: 1.65rem;
+    .tap-word {
+      font-size: 2.3rem;
       letter-spacing: 3px;
-      text-transform: uppercase;
-      color: var(--ink-dark);
-      margin-bottom: 4px;
+      line-height: 1.05;
+      font-weight: 500;
     }
 
-    .to-label {
+    .to-word {
       font-style: italic;
-      font-size: 1.25rem;
-      color: var(--accent-rose);
+      font-size: 1.35rem;
+      color: #3a3a3a;
       margin: 2px 0;
     }
 
-    .start-label {
+    .start-word {
       font-size: 3.1rem;
-      font-weight: 500;
-      letter-spacing: 4px;
-      text-transform: uppercase;
-      color: var(--ink-dark);
+      letter-spacing: 3px;
       line-height: 1.05;
-      margin-top: 4px;
+      font-weight: 500;
     }
 
     #welcome-event-caption {
-      margin-top: 22px;
-      font-size: 0.95rem;
-      letter-spacing: 1px;
-      color: #6b5e56;
+      position: absolute;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 4;
+      background: rgba(255, 255, 255, 0.92);
+      color: #2c2825;
+      padding: 7px 18px;
+      border-radius: 999px;
+      font-size: 0.9rem;
+      white-space: nowrap;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.1);
     }
 
     #btn-open-admin {
@@ -269,9 +293,9 @@
       top: 18px;
       right: 18px;
       z-index: 10;
-      background: rgba(255, 255, 255, 0.85);
-      border: 1px solid #dfd3c8;
-      color: #5c524b;
+      background: rgba(255, 255, 255, 0.9);
+      border: 1px solid #d5dde3;
+      color: #2c2825;
       padding: 9px 14px;
       border-radius: 999px;
       font-size: 0.85rem;
@@ -279,7 +303,7 @@
     }
 
     /* =========================================
-       3. PANTALLA DE CÁMARA Y MENÚS DESPLEGABLES
+       3. CÁMARA Y MENÚS DESPLEGABLES
        ========================================= */
     #booth-screen {
       background: var(--bg-cream);
@@ -366,7 +390,6 @@
       transition: opacity 0.15s ease-out;
     }
 
-    /* Panel Lateral con Menús Desplegables */
     .booth-controls-panel {
       width: 330px;
       height: 88vh;
@@ -538,7 +561,7 @@
     }
 
     /* =========================================
-       4. PANTALLA DE RESULTADO
+       4. RESULTADO
        ========================================= */
     #result-screen {
       background: var(--bg-cream);
@@ -570,7 +593,7 @@
     <div class="admin-header">
       <div>
         <h2>⚙️ Panel de Administrador</h2>
-        <p style="color:#a4a4b2; font-size:0.88rem;">Configura marcos, tipografía, fondo de bienvenida y textos.</p>
+        <p style="color:#a4a4b2; font-size:0.88rem;">Configura marcos, tipografía, imagen de inicio y textos.</p>
       </div>
       <button class="btn-launch" id="btn-launch-kiosk">✨ Ir a Pantalla de Inicio</button>
     </div>
@@ -578,7 +601,7 @@
     <div class="admin-grid">
       <div class="admin-card">
         <h3>1. Marcos PNG para Usuarios</h3>
-        <p>Sube marcos PNG transparentes (4:3) que aparecerán en el menú desplegable de Marcos.</p>
+        <p>Sube marcos PNG transparentes (4:3) para el menú desplegable de Marcos.</p>
         <label class="upload-zone">
           ➕ Subir Marcos PNG
           <input type="file" id="admin-upload-frame" accept="image/png" multiple style="display:none;">
@@ -587,18 +610,18 @@
       </div>
 
       <div class="admin-card">
-        <h3>2. Tipografía y Estilo de Bienvenida</h3>
-        <p>Sube una fuente (.ttf / .otf) o una imagen de fondo para la pantalla de inicio.</p>
+        <h3>2. Imagen de Inicio y Tipografía</h3>
+        <p>Selecciona tu imagen de bienvenida en la tablet y/o una fuente (.ttf / .otf).</p>
+        <label class="upload-zone">
+          🖼️ Elegir Imagen de Bienvenida
+          <input type="file" id="admin-upload-bg" accept="image/*" style="display:none;">
+        </label>
+
         <label class="upload-zone">
           🔤 Subir Tipografía (.ttf / .otf)
           <input type="file" id="admin-upload-font" accept=".ttf,.otf,.woff" style="display:none;">
         </label>
         <span id="font-status" style="font-size:0.82rem; color:#8ce99a;">Fuente actual: Clásica Editorial</span>
-
-        <label class="upload-zone">
-          🖼️ Fondo de Bienvenida (Opcional)
-          <input type="file" id="admin-upload-bg" accept="image/*" style="display:none;">
-        </label>
       </div>
 
       <div class="admin-card">
@@ -606,8 +629,8 @@
         <label style="font-size:0.82rem; color:#ccc;">Título en la tira / evento:</label>
         <input type="text" id="admin-event-title" value="NUESTRO EVENTO ✨">
 
-        <label style="font-size:0.82rem; color:#ccc;">Texto inferior en bienvenida:</label>
-        <input type="text" id="admin-welcome-sub" value="¡Posa y llévate un recuerdo!">
+        <label style="font-size:0.82rem; color:#ccc;">Etiqueta inferior en inicio:</label>
+        <input type="text" id="admin-welcome-sub" value="Toca la pantalla para comenzar">
 
         <label style="font-size:0.82rem; color:#ccc;">PIN de Administrador:</label>
         <input type="text" id="admin-pin" value="1234" maxlength="6">
@@ -615,21 +638,28 @@
     </div>
   </div>
 
-  <!-- 2. BIENVENIDA ESTILO "TAP TO START" -->
+  <!-- 2. BIENVENIDA CON IMAGEN + LEYENDA "TAP TO START" -->
   <div id="welcome-screen" class="screen active">
     <button id="btn-open-admin" onclick="event.stopPropagation();">⚙️ Admin</button>
-    <div class="floral-border-frame">
-      <div class="arch-card">
-        <div class="camera-icon-top">📷</div>
-        <div class="tap-label">TAP</div>
-        <div class="to-label">to</div>
-        <div class="start-label">START</div>
-        <div id="welcome-event-caption">¡Posa y llévate un recuerdo!</div>
+    <div class="welcome-card-wrapper">
+      <img id="welcome-hero-img" alt="Fondo de bienvenida">
+      <div class="welcome-default-bg" id="welcome-default-bg">
+        <div class="post-card-frame">
+          <div class="post-inner-box"></div>
+        </div>
       </div>
+
+      <div class="tap-overlay-text">
+        <div class="tap-word">TAP</div>
+        <div class="to-word">to</div>
+        <div class="start-word">START</div>
+      </div>
+
+      <div id="welcome-event-caption">Toca la pantalla para comenzar</div>
     </div>
   </div>
 
-  <!-- 3. CÁMARA Y MENÚS DESPLEGABLES DEL USUARIO -->
+  <!-- 3. CÁMARA Y MENÚS DESPLEGABLES -->
   <div id="booth-screen" class="screen">
     <div class="booth-stage">
       <div id="camera-container">
@@ -643,17 +673,15 @@
 
     <div class="booth-controls-panel">
       <div class="dropdowns-stack">
-        <!-- Menú desplegable: Marcos -->
         <details class="menu-dropdown" open>
           <summary>🖼️ Marcos</summary>
           <div class="dropdown-body">
             <div id="user-frames-gallery">
-              <div class="user-frame-item active" data-index="-1">Sin marco</div>
+              <div class="user-frame-item active" data-index="-1">Ninguno</div>
             </div>
           </div>
         </details>
 
-        <!-- Menú desplegable: Efectos / Filtros -->
         <details class="menu-dropdown">
           <summary>✨ Efectos y Filtros</summary>
           <div class="dropdown-body">
@@ -666,7 +694,6 @@
           </div>
         </details>
 
-        <!-- Menú desplegable: Colores -->
         <details class="menu-dropdown">
           <summary>🎨 Colores de Tira</summary>
           <div class="dropdown-body">
@@ -680,7 +707,6 @@
           </div>
         </details>
 
-        <!-- Menú desplegable: Formato -->
         <details class="menu-dropdown">
           <summary>🎞️ Formato</summary>
           <div class="dropdown-body">
@@ -714,10 +740,13 @@
   <canvas id="canvas" style="display:none;"></canvas>
 
   <script>
+    // Si deseas dejar una imagen incrustada en el código, pega su Base64 (data:image/...) aquí:
+    const DEFAULT_WELCOME_IMAGE = "";
+
     let savedFrames = JSON.parse(localStorage.getItem('pb_frames') || '[]');
     let customFontName = "'Georgia', 'Times New Roman', serif";
     let customFontData = localStorage.getItem('pb_font') || null;
-    let customWelcomeBg = localStorage.getItem('pb_welcome_bg') || null;
+    let customWelcomeImg = localStorage.getItem('pb_welcome_bg') || DEFAULT_WELCOME_IMAGE || null;
 
     let selectedFrameIndex = -1;
     let totalPhotos = 3;
@@ -752,6 +781,19 @@
       osc.stop(audioCtx.currentTime + duration);
     }
 
+    function applyWelcomeImage(src) {
+      const heroImg = document.getElementById('welcome-hero-img');
+      const fallbackBg = document.getElementById('welcome-default-bg');
+      if (src) {
+        heroImg.src = src;
+        heroImg.style.display = 'block';
+        fallbackBg.style.display = 'none';
+      } else {
+        heroImg.style.display = 'none';
+        fallbackBg.style.display = 'flex';
+      }
+    }
+
     async function applyCustomFont(base64) {
       if (!base64) return;
       try {
@@ -768,19 +810,14 @@
       }
     }
 
-    function applyWelcomeBg(base64) {
-      if (!base64) return;
-      document.getElementById('welcome-screen').style.backgroundImage = `url(${base64})`;
-    }
-
+    applyWelcomeImage(customWelcomeImg);
     if (customFontData) applyCustomFont(customFontData);
-    if (customWelcomeBg) applyWelcomeBg(customWelcomeBg);
 
     function renderFrames() {
       const adminList = document.getElementById('frames-list');
       const userGallery = document.getElementById('user-frames-gallery');
       adminList.innerHTML = '';
-      userGallery.innerHTML = `<div class="user-frame-item ${selectedFrameIndex === -1 ? 'active' : ''}" data-index="-1">Ninguno</div>`;
+      userGallery.innerHTML = `<div class="user-frame-item active" data-index="-1">Ninguno</div>`;
 
       savedFrames.forEach((src, idx) => {
         const thumb = document.createElement('div');
@@ -834,6 +871,22 @@
       });
     });
 
+    document.getElementById('admin-upload-bg').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        customWelcomeImg = ev.target.result;
+        try {
+          localStorage.setItem('pb_welcome_bg', customWelcomeImg);
+        } catch {
+          alert('Imagen muy pesada para guardar; se mostrará mientras dure la sesión.');
+        }
+        applyWelcomeImage(customWelcomeImg);
+      };
+      reader.readAsDataURL(file);
+    });
+
     document.getElementById('admin-upload-font').addEventListener('change', (e) => {
       const file = e.target.files[0];
       if (!file) return;
@@ -846,23 +899,9 @@
       reader.readAsDataURL(file);
     });
 
-    document.getElementById('admin-upload-bg').addEventListener('change', (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = (ev) => {
-        customWelcomeBg = ev.target.result;
-        try {
-          localStorage.setItem('pb_welcome_bg', customWelcomeBg);
-        } catch {}
-        applyWelcomeBg(customWelcomeBg);
-      };
-      reader.readAsDataURL(file);
-    });
-
     document.getElementById('btn-launch-kiosk').addEventListener('click', () => {
       document.getElementById('welcome-event-caption').textContent =
-        document.getElementById('admin-welcome-sub').value || '¡Posa y llévate un recuerdo!';
+        document.getElementById('admin-welcome-sub').value || 'Toca la pantalla para comenzar';
       showScreen('welcome-screen');
     });
 
