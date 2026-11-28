@@ -1,0 +1,8 @@
+{
+  "appId": "com.photobooth.studio",
+  "appName": "Photobooth Studio",
+  "webDir": ".",
+  "server": {
+    "androidScheme": "https"
+  }
+}
