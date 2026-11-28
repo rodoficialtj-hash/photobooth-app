@@ -122,7 +122,7 @@
       border: 1px solid rgba(255,255,255,0.4);
     }
 
-    input[type="text"] {
+    input[type="text"], select.admin-select {
       width: 100%;
       padding: 10px 12px;
       border-radius: 10px;
@@ -345,7 +345,6 @@
       color: var(--theme-ink);
     }
 
-    /* Fila de tarjetas cuadradas estilo referencia */
     .menu-tiles-grid {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
@@ -363,12 +362,14 @@
     }
 
     .tile-square {
+      position: relative;
       width: 100%;
       aspect-ratio: 1 / 1;
       border-radius: 24px;
       display: flex;
       align-items: center;
       justify-content: center;
+      overflow: hidden;
       box-shadow: 0 10px 22px rgba(20, 24, 28, 0.12);
       transition: transform 0.15s ease, box-shadow 0.15s ease;
     }
@@ -383,6 +384,18 @@
     .tile-square.sage { background: var(--tile-sage); color: #ffffff; }
     .tile-square.sand { background: var(--tile-sand); color: var(--theme-ink); }
 
+    /* Miniatura del marco activo dentro del icono MARCOS */
+    #frame-tile-preview-img {
+      position: absolute;
+      inset: 14%;
+      width: 72%;
+      height: 72%;
+      object-fit: contain;
+      border-radius: 10px;
+      display: none;
+      background: rgba(255, 255, 255, 0.12);
+    }
+
     .tile-caption {
       font-family: system-ui, -apple-system, sans-serif;
       font-size: 0.78rem;
@@ -392,7 +405,6 @@
       color: var(--theme-ink);
     }
 
-    /* Panel desplegable que aparece al tocar cualquiera de las tarjetas */
     .expanded-drawer {
       display: none;
       background: var(--theme-surface);
@@ -529,7 +541,7 @@
     }
 
     /* =========================================
-       3. CÁMARA LIMPIA CON ÍCONO DE CÁMARA COMO REFERENCIA
+       3. CÁMARA LIMPIA SIN RECTÁNGULO BLANCO
        ========================================= */
     #booth-screen {
       position: relative;
@@ -622,22 +634,19 @@
       z-index: 9;
     }
 
-    /* Botón con la silueta de cámara de la imagen de referencia */
+    /* Ícono limpio sin rectángulo blanco de fondo */
     .btn-camera-icon-trigger {
-      width: 96px;
-      height: 76px;
-      border-radius: 22px;
-      border: 2px solid rgba(255, 255, 255, 0.85);
-      background: rgba(255, 255, 255, 0.92);
-      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35);
+      background: transparent;
+      border: none;
+      padding: 4px;
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 10px;
+      filter: drop-shadow(0 6px 16px rgba(0, 0, 0, 0.45));
     }
 
     .btn-camera-icon-trigger:active {
-      transform: scale(0.94);
+      transform: scale(0.92);
     }
 
     /* =========================================
@@ -688,7 +697,7 @@
     <div class="admin-header">
       <div>
         <h2>⚙️ Panel de Administrador</h2>
-        <p style="color:#a4a4b2; font-size:0.88rem;">Configura marcos, tipografía, imagen de inicio y textos.</p>
+        <p style="color:#a4a4b2; font-size:0.88rem;">Configura cámara principal, marcos, imagen de inicio y textos.</p>
       </div>
       <button type="button" class="btn-launch" id="btn-launch-kiosk">✨ Ir a Pantalla de Inicio</button>
     </div>
@@ -727,12 +736,15 @@
       </div>
 
       <div class="admin-card">
-        <h3>3. Textos y Seguridad</h3>
+        <h3>3. Cámara Principal, Textos y PIN</h3>
+        <label style="font-size:0.82rem; color:#ccc;">Cámara principal (interna o externa USB):</label>
+        <select id="admin-camera-select" class="admin-select">
+          <option value="auto">Automática / Frontal de tablet</option>
+        </select>
+        <button type="button" class="upload-zone" id="btn-refresh-cameras" style="padding:9px; font-size:0.82rem;">🔄 Detectar cámaras conectadas</button>
+
         <label style="font-size:0.82rem; color:#ccc;">Título en la tira / evento:</label>
         <input type="text" id="admin-event-title" value="NUESTRO EVENTO ✨">
-
-        <label style="font-size:0.82rem; color:#ccc;">Etiqueta inferior en inicio:</label>
-        <input type="text" id="admin-welcome-sub" value="Toca la pantalla para comenzar">
 
         <label style="font-size:0.82rem; color:#ccc;">PIN de Administrador:</label>
         <input type="text" id="admin-pin" value="1234" maxlength="6">
@@ -772,14 +784,14 @@
         <div class="picker-badge" id="picker-summary-badge">Sin marco · 1 Foto</div>
       </div>
 
-      <!-- Tarjetas estilo imagen de referencia que despliegan su menú al tocarlas -->
       <div class="menu-tiles-grid">
         <button type="button" class="tile-card-btn expanded" data-drawer="drawer-frames">
-          <div class="tile-square teal">
-            <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+          <div class="tile-square teal" id="tile-frames-box">
+            <svg id="frame-tile-default-svg" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
               <rect x="3" y="4" width="18" height="16" rx="2"></rect>
               <rect x="7" y="8" width="10" height="8" rx="1"></rect>
             </svg>
+            <img id="frame-tile-preview-img" alt="Marco elegido">
           </div>
           <span class="tile-caption">MARCOS</span>
         </button>
@@ -818,18 +830,16 @@
         </button>
       </div>
 
-      <!-- Menú desplegable de Marcos -->
       <div class="expanded-drawer open" id="drawer-frames">
         <div class="drawer-header">
           <span>🖼️ Elegir Marco</span>
-          <span style="font-size:0.78rem; opacity:0.7;">Toca para seleccionar</span>
+          <span style="font-size:0.78rem; opacity:0.7;">Se refleja en el icono</span>
         </div>
         <div id="picker-frames-gallery">
           <div class="user-frame-item active" data-index="-1">Ninguno</div>
         </div>
       </div>
 
-      <!-- Menú desplegable de Plantillas -->
       <div class="expanded-drawer" id="drawer-templates">
         <div class="drawer-header">
           <span>🎞️ Elegir Plantilla</span>
@@ -843,7 +853,6 @@
         </div>
       </div>
 
-      <!-- Menú desplegable de Filtros -->
       <div class="expanded-drawer" id="drawer-filters">
         <div class="drawer-header">
           <span>✨ Elegir Filtro</span>
@@ -857,7 +866,6 @@
         </div>
       </div>
 
-      <!-- Menú desplegable de Colores -->
       <div class="expanded-drawer" id="drawer-colors">
         <div class="drawer-header">
           <span>🎨 Color de Tira</span>
@@ -879,7 +887,7 @@
     </div>
   </div>
 
-  <!-- 3. CÁMARA LIMPIA CON ÍCONO DE CÁMARA COMO REFERENCIA -->
+  <!-- 3. CÁMARA LIMPIA SIN RECTÁNGULO BLANCO -->
   <div id="booth-screen" class="screen">
     <video id="video" class="filter-normal" autoplay playsinline></video>
     <img id="live-frame-overlay" alt="Marco seleccionado">
@@ -890,7 +898,7 @@
 
     <div class="shutter-wrapper">
       <button type="button" class="btn-camera-icon-trigger" id="btn-start" aria-label="Tomar foto">
-        <svg viewBox="0 0 120 90" width="68" height="50">
+        <svg viewBox="0 0 120 90" width="76" height="58">
           <rect x="20" y="6" width="18" height="9" rx="3" fill="#181818"></rect>
           <path d="M36 14 L43 5 L77 5 L84 14 L104 14 Q114 14 114 24 L114 74 Q114 84 104 84 L16 84 Q6 84 6 74 L6 24 Q6 14 16 14 Z" fill="#111111"></path>
           <circle cx="60" cy="49" r="22" fill="none" stroke="#ffffff" stroke-width="6.5"></circle>
@@ -926,9 +934,11 @@
     let customFontName = "'Georgia', 'Times New Roman', serif";
     let customFontData = null;
     let customWelcomeImg = DEFAULT_WELCOME_IMAGE || null;
+    let preferredCameraId = 'auto';
     try {
       customFontData = localStorage.getItem('pb_font') || null;
       customWelcomeImg = localStorage.getItem('pb_welcome_bg') || DEFAULT_WELCOME_IMAGE || null;
+      preferredCameraId = localStorage.getItem('pb_preferred_cam') || 'auto';
     } catch (e) {}
 
     let selectedFrameIndex = -1;
@@ -938,7 +948,6 @@
     let currentFilter = 'normal';
     let frameBg = '#ffffff';
     let frameText = '#1d2226';
-    let currentFacingMode = 'user';
     let stream = null;
     let audioCtx = null;
 
@@ -961,13 +970,22 @@
       document.getElementById('status-badge').textContent = `${currentTemplateLabel} · ${frameTextLabel}`;
     }
 
-    function syncLiveFrameOverlay() {
+    function syncFrameVisuals() {
       const overlay = document.getElementById('live-frame-overlay');
+      const tileImg = document.getElementById('frame-tile-preview-img');
+      const tileSvg = document.getElementById('frame-tile-default-svg');
+
       if (selectedFrameIndex >= 0 && savedFrames[selectedFrameIndex]) {
-        overlay.src = savedFrames[selectedFrameIndex];
+        const src = savedFrames[selectedFrameIndex];
+        overlay.src = src;
         overlay.style.display = 'block';
+        tileImg.src = src;
+        tileImg.style.display = 'block';
+        tileSvg.style.display = 'none';
       } else {
         overlay.style.display = 'none';
+        tileImg.style.display = 'none';
+        tileSvg.style.display = 'block';
       }
       updateLabels();
     }
@@ -1088,6 +1106,37 @@
       } catch (err) {}
     }
 
+    async function refreshCameraList() {
+      const select = document.getElementById('admin-camera-select');
+      if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return;
+      try {
+        const devices = await navigator.mediaDevices.enumerateDevices();
+        const cams = devices.filter(d => d.kind === 'videoinput');
+        select.innerHTML = `<option value="auto">Automática / Frontal de tablet</option>`;
+        cams.forEach((cam, index) => {
+          const label = cam.label || `Cámara ${index + 1}`;
+          const opt = document.createElement('option');
+          opt.value = cam.deviceId;
+          opt.textContent = label;
+          if (cam.deviceId === preferredCameraId) opt.selected = true;
+          select.appendChild(opt);
+        });
+      } catch (e) {}
+    }
+
+    document.getElementById('btn-refresh-cameras').addEventListener('click', async () => {
+      try {
+        const tempStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+        tempStream.getTracks().forEach(t => t.stop());
+      } catch (e) {}
+      await refreshCameraList();
+    });
+
+    document.getElementById('admin-camera-select').addEventListener('change', (e) => {
+      preferredCameraId = e.target.value;
+      try { localStorage.setItem('pb_preferred_cam', preferredCameraId); } catch (err) {}
+    });
+
     function renderFrames() {
       const adminList = document.getElementById('frames-list');
       const pickerGallery = document.getElementById('picker-frames-gallery');
@@ -1114,11 +1163,11 @@
           pickerGallery.querySelectorAll('.user-frame-item').forEach(i => {
             i.classList.toggle('active', parseInt(i.dataset.index, 10) === selectedFrameIndex);
           });
-          syncLiveFrameOverlay();
+          syncFrameVisuals();
         });
       });
 
-      syncLiveFrameOverlay();
+      syncFrameVisuals();
     }
 
     window.deleteFrame = (idx) => {
@@ -1173,8 +1222,6 @@
     });
 
     document.getElementById('btn-launch-kiosk').addEventListener('click', () => {
-      document.getElementById('welcome-event-caption').textContent =
-        document.getElementById('admin-welcome-sub').value || 'Toca la pantalla para comenzar';
       showScreen('welcome-screen');
     });
 
@@ -1182,8 +1229,12 @@
       e.stopPropagation();
       const pin = document.getElementById('admin-pin').value || '1234';
       const entered = prompt('PIN de Administrador:');
-      if (entered === pin) showScreen('admin-screen');
-      else if (entered !== null) alert('PIN incorrecto');
+      if (entered === pin) {
+        refreshCameraList();
+        showScreen('admin-screen');
+      } else if (entered !== null) {
+        alert('PIN incorrecto');
+      }
     });
 
     document.getElementById('welcome-screen').addEventListener('click', () => {
@@ -1194,7 +1245,6 @@
       showScreen('welcome-screen');
     });
 
-    // Desplegar el menú de la tarjeta tocada
     document.querySelectorAll('.tile-card-btn').forEach(tile => {
       tile.addEventListener('click', () => {
         const targetId = tile.dataset.drawer;
@@ -1215,12 +1265,14 @@
     async function startCamera() {
       if (stream) stream.getTracks().forEach(t => t.stop());
       try {
-        stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: currentFacingMode, width: { ideal: 1280 }, height: { ideal: 960 } },
-          audio: false
-        });
+        const constraints = preferredCameraId && preferredCameraId !== 'auto'
+          ? { video: { deviceId: { exact: preferredCameraId }, width: { ideal: 1280 }, height: { ideal: 960 } }, audio: false }
+          : { video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 960 } }, audio: false };
+
+        stream = await navigator.mediaDevices.getUserMedia(constraints);
         video.srcObject = stream;
-        video.style.transform = currentFacingMode === 'user' ? 'scaleX(-1)' : 'scaleX(1)';
+        video.style.transform = preferredCameraId === 'auto' ? 'scaleX(-1)' : 'scaleX(1)';
+        refreshCameraList();
       } catch (err) {
         alert('Error al acceder a la cámara: ' + err.message);
       }
@@ -1234,7 +1286,7 @@
     }
 
     document.getElementById('btn-proceed-to-camera').addEventListener('click', () => {
-      syncLiveFrameOverlay();
+      syncFrameVisuals();
       showScreen('booth-screen');
       startCamera();
     });
@@ -1307,7 +1359,7 @@
         const tCtx = tempCanvas.getContext('2d');
         tCtx.filter = filterMap[currentFilter];
 
-        if (currentFacingMode === 'user') {
+        if (preferredCameraId === 'auto') {
           tCtx.translate(tempCanvas.width, 0);
           tCtx.scale(-1, 1);
         }
