@@ -7,11 +7,11 @@
   <style>
     :root {
       --theme-bg: #f6f3ee;
-      --theme-surface: rgba(255, 253, 250, 0.94);
+      --theme-surface: rgba(255, 253, 250, 0.95);
       --theme-soft: #ede7df;
       --theme-border: #dfd6cb;
       --theme-ink: #1e2428;
-      --theme-accent: #c59b52;
+      --theme-accent: #3d4f59;
       --theme-accent-contrast: #ffffff;
       --tile-teal: #24484d;
       --tile-ochre: #c69a4e;
@@ -26,7 +26,7 @@
       margin: 0;
       padding: 0;
       font-family: 'Georgia', 'Times New Roman', serif;
-      user-select: none;
+      -webkit-tap-highlight-color: transparent;
     }
 
     body {
@@ -36,6 +36,11 @@
       width: 100vw;
       overflow: hidden;
       transition: background-color 0.35s ease, color 0.35s ease;
+    }
+
+    button, summary, .user-frame-item, .upload-zone {
+      touch-action: manipulation;
+      cursor: pointer;
     }
 
     .screen {
@@ -87,15 +92,8 @@
       gap: 12px;
     }
 
-    .admin-card h3 {
-      color: #f3b5a8;
-      font-size: 1.05rem;
-    }
-
-    .admin-card p {
-      color: #a4a4b2;
-      font-size: 0.85rem;
-    }
+    .admin-card h3 { color: #f3b5a8; font-size: 1.05rem; }
+    .admin-card p { color: #a4a4b2; font-size: 0.85rem; }
 
     .upload-zone {
       border: 2px dashed #454556;
@@ -103,7 +101,6 @@
       padding: 14px;
       text-align: center;
       background: #17171e;
-      cursor: pointer;
       color: #e4e4ec;
       font-size: 0.9rem;
     }
@@ -168,7 +165,6 @@
       background: #e5484d;
       color: #fff;
       font-size: 11px;
-      cursor: pointer;
     }
 
     .btn-launch {
@@ -179,7 +175,6 @@
       border-radius: 14px;
       font-weight: 700;
       font-size: 1rem;
-      cursor: pointer;
     }
 
     /* =========================================
@@ -192,7 +187,6 @@
       background-color: var(--theme-bg);
       padding: 20px;
       cursor: pointer;
-      transition: background-color 0.35s ease;
     }
 
     .welcome-card-wrapper {
@@ -229,8 +223,6 @@
     }
 
     .post-card-frame {
-      position: relative;
-      z-index: 2;
       width: 78%;
       height: 82%;
       background: #ffffff;
@@ -238,7 +230,6 @@
       box-shadow: 0 14px 34px rgba(24, 30, 36, 0.14);
       padding: 20px;
       display: flex;
-      flex-direction: column;
       align-items: center;
       justify-content: center;
     }
@@ -262,30 +253,12 @@
       padding: 14px 22px;
       background: var(--theme-surface);
       border: 1px solid var(--theme-border);
-      backdrop-filter: blur(4px);
       border-radius: 16px;
     }
 
-    .tap-word {
-      font-size: 2.3rem;
-      letter-spacing: 3px;
-      line-height: 1.05;
-      font-weight: 500;
-    }
-
-    .to-word {
-      font-style: italic;
-      font-size: 1.35rem;
-      color: var(--theme-accent);
-      margin: 2px 0;
-    }
-
-    .start-word {
-      font-size: 3.1rem;
-      letter-spacing: 3px;
-      line-height: 1.05;
-      font-weight: 500;
-    }
+    .tap-word { font-size: 2.3rem; letter-spacing: 3px; line-height: 1.05; }
+    .to-word { font-style: italic; font-size: 1.35rem; color: var(--theme-accent); margin: 2px 0; }
+    .start-word { font-size: 3.1rem; letter-spacing: 3px; line-height: 1.05; }
 
     #welcome-event-caption {
       position: absolute;
@@ -300,7 +273,6 @@
       border-radius: 999px;
       font-size: 0.9rem;
       white-space: nowrap;
-      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.1);
     }
 
     #btn-open-admin {
@@ -314,23 +286,22 @@
       padding: 9px 14px;
       border-radius: 999px;
       font-size: 0.85rem;
-      cursor: pointer;
     }
 
     /* =========================================
-       2.5 PANTALLA INTERMEDIA DE ELECCIÓN (ESTILO EDITORIAL)
+       2.5 PANTALLA DE ELECCIÓN (UN SOLO PANEL)
        ========================================= */
     #picker-screen {
       position: relative;
       flex-direction: column;
       justify-content: space-between;
       background-color: var(--theme-bg);
-      padding: 26px 32px;
+      padding: 24px 32px;
       overflow-y: auto;
     }
 
     .picker-top-header {
-      max-width: 980px;
+      max-width: 1020px;
       width: 100%;
       margin: 0 auto;
       display: flex;
@@ -341,7 +312,7 @@
     }
 
     .picker-greeting {
-      font-size: 2.3rem;
+      font-size: 2.2rem;
       font-weight: 500;
       color: var(--theme-ink);
       line-height: 1.1;
@@ -349,7 +320,7 @@
 
     .picker-subtitle {
       font-family: system-ui, -apple-system, sans-serif;
-      font-size: 0.98rem;
+      font-size: 0.95rem;
       color: #4b555a;
       margin-top: 6px;
     }
@@ -363,21 +334,20 @@
     }
 
     .picker-main-grid {
-      max-width: 980px;
+      max-width: 1020px;
       width: 100%;
-      margin: 16px auto;
+      margin: 14px auto;
       display: grid;
-      grid-template-columns: 1.15fr 1fr;
+      grid-template-columns: 1.05fr 1.15fr;
       gap: 24px;
       align-items: start;
       z-index: 2;
     }
 
-    /* Tarjetas cuadradas estilo referencia */
     .quick-tiles-panel {
       display: flex;
       flex-direction: column;
-      gap: 18px;
+      gap: 16px;
     }
 
     .tiles-row-3 {
@@ -388,7 +358,7 @@
 
     .tiles-row-2 {
       display: grid;
-      grid-template-columns: repeat(2, 220px);
+      grid-template-columns: repeat(2, minmax(130px, 210px));
       justify-content: center;
       gap: 18px;
     }
@@ -400,7 +370,6 @@
       flex-direction: column;
       align-items: center;
       gap: 8px;
-      cursor: pointer;
       color: var(--theme-ink);
     }
 
@@ -414,15 +383,10 @@
       font-size: 2.2rem;
       color: #ffffff;
       box-shadow: 0 10px 24px rgba(20, 24, 28, 0.12);
-      transition: transform 0.18s ease, box-shadow 0.18s ease;
+      transition: transform 0.15s ease;
     }
 
-    .square-tile-btn:active .tile-box,
-    .square-tile-btn.active .tile-box {
-      transform: scale(0.96);
-      box-shadow: 0 0 0 3px var(--theme-accent);
-    }
-
+    .square-tile-btn:active .tile-box { transform: scale(0.95); }
     .tile-box.teal { background: var(--tile-teal); }
     .tile-box.ochre { background: var(--tile-ochre); }
     .tile-box.sage { background: var(--tile-sage); }
@@ -437,15 +401,137 @@
       color: var(--theme-ink);
     }
 
-    /* Panel derecho con menús desplegables de elección */
-    .picker-dropdowns-panel {
+    /* Panel único desplegable a la derecha */
+    .single-options-panel {
+      background: var(--theme-surface);
+      border: 1.5px solid var(--theme-border);
+      border-radius: 22px;
+      padding: 14px;
       display: flex;
       flex-direction: column;
       gap: 10px;
+      box-shadow: 0 10px 26px rgba(20, 24, 28, 0.08);
+    }
+
+    details.menu-dropdown {
+      background: var(--theme-soft);
+      border: 1px solid var(--theme-border);
+      border-radius: 14px;
+      overflow: hidden;
+    }
+
+    details.menu-dropdown summary {
+      list-style: none;
+      padding: 12px 14px;
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--theme-ink);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    details.menu-dropdown summary::-webkit-details-marker { display: none; }
+
+    details.menu-dropdown summary::after {
+      content: "▾";
+      font-size: 1rem;
+      color: var(--theme-accent);
+      transition: transform 0.2s ease;
+    }
+
+    details.menu-dropdown[open] summary::after {
+      transform: rotate(180deg);
+    }
+
+    .dropdown-body {
+      padding: 0 12px 12px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .option-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    .opt-pill {
+      padding: 10px;
+      border-radius: 10px;
+      border: 1.5px solid var(--theme-border);
+      background: #ffffff;
+      color: var(--theme-ink);
+      font-size: 0.85rem;
+      font-weight: 500;
+      text-align: center;
+      transition: all 0.15s ease;
+    }
+
+    .opt-pill.active {
+      border-color: var(--theme-accent);
+      background: var(--theme-accent);
+      color: var(--theme-accent-contrast);
+      font-weight: 700;
+    }
+
+    #picker-frames-gallery {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+    }
+
+    .user-frame-item {
+      min-width: 72px;
+      height: 54px;
+      border-radius: 10px;
+      border: 1.5px solid var(--theme-border);
+      background: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.75rem;
+      color: var(--theme-ink);
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .user-frame-item.active {
+      border-color: var(--theme-accent);
+      box-shadow: 0 0 0 2px var(--theme-accent);
+      font-weight: 700;
+    }
+
+    .user-frame-item img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+
+    .color-row {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding-top: 2px;
+    }
+
+    .swatch-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 2px solid var(--theme-border);
+    }
+
+    .swatch-btn.active {
+      border-color: var(--theme-accent);
+      transform: scale(1.14);
+      box-shadow: 0 0 0 2px var(--theme-accent);
     }
 
     .picker-bottom-bar {
-      max-width: 980px;
+      max-width: 1020px;
       width: 100%;
       margin: 0 auto;
       display: flex;
@@ -456,19 +542,29 @@
       padding-top: 8px;
     }
 
-    .landscape-silhouette {
-      position: absolute;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      height: 150px;
-      background: linear-gradient(180deg, rgba(141, 156, 141, 0) 0%, rgba(141, 156, 141, 0.22) 100%);
-      pointer-events: none;
-      z-index: 1;
+    .btn-primary-action {
+      padding: 14px 28px;
+      border-radius: 999px;
+      border: none;
+      background: var(--theme-accent);
+      color: var(--theme-accent-contrast);
+      font-size: 1rem;
+      font-weight: 700;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.16);
+    }
+
+    .btn-secondary-action {
+      padding: 12px 20px;
+      border-radius: 999px;
+      border: 1.5px solid var(--theme-border);
+      background: var(--theme-surface);
+      color: var(--theme-ink);
+      font-size: 0.9rem;
+      font-weight: 600;
     }
 
     /* =========================================
-       3. PANTALLA COMPLETA DE CÁMARA + MENÚS ADAPTABLES
+       3. CÁMARA LIMPIA + BOTÓN REDONDO DE CAPTURA
        ========================================= */
     #booth-screen {
       position: relative;
@@ -500,1030 +596,4 @@
       object-fit: fill;
       pointer-events: none;
       display: none;
-      z-index: 2;
-    }
-
-    #status-badge {
-      position: absolute;
-      top: 20px;
-      left: 50%;
-      transform: translateX(-50%);
-      z-index: 6;
-      background: var(--theme-surface);
-      color: var(--theme-ink);
-      border: 1.5px solid var(--theme-border);
-      padding: 8px 20px;
-      border-radius: 999px;
-      font-size: 0.9rem;
-      font-weight: 600;
-      backdrop-filter: blur(8px);
-      white-space: nowrap;
-      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.16);
-    }
-
-    #countdown {
-      position: absolute;
-      inset: 0;
-      z-index: 7;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 9rem;
-      font-weight: 700;
-      color: #ffffff;
-      text-shadow: 0 6px 26px rgba(0, 0, 0, 0.7);
-      pointer-events: none;
-    }
-
-    #flash {
-      position: absolute;
-      inset: 0;
-      z-index: 8;
-      background: #ffffff;
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.15s ease-out;
-    }
-
-    .floating-menus {
-      position: absolute;
-      top: 20px;
-      right: 20px;
-      z-index: 9;
-      width: 285px;
-      max-height: calc(100vh - 130px);
-      overflow-y: auto;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-
-    details.menu-dropdown {
-      background: var(--theme-surface);
-      backdrop-filter: blur(10px);
-      border: 1.5px solid var(--theme-border);
-      border-radius: 16px;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14);
-      overflow: hidden;
-      transition: background-color 0.35s ease, border-color 0.35s ease;
-    }
-
-    details.menu-dropdown summary {
-      list-style: none;
-      padding: 12px 15px;
-      font-size: 0.92rem;
-      font-weight: 700;
-      color: var(--theme-ink);
-      cursor: pointer;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-
-    details.menu-dropdown summary::-webkit-details-marker {
-      display: none;
-    }
-
-    details.menu-dropdown summary::after {
-      content: "▾";
-      font-size: 1rem;
-      color: var(--theme-accent);
-      transition: transform 0.2s ease;
-    }
-
-    details.menu-dropdown[open] summary::after {
-      transform: rotate(180deg);
-    }
-
-    .dropdown-body {
-      padding: 0 12px 12px 12px;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-
-    .option-grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 6px;
-    }
-
-    .opt-pill {
-      padding: 8px 8px;
-      border-radius: 10px;
-      border: 1.5px solid var(--theme-border);
-      background: var(--theme-soft);
-      color: var(--theme-ink);
-      font-size: 0.8rem;
-      cursor: pointer;
-      text-align: center;
-      transition: all 0.2s ease;
-    }
-
-    .opt-pill.active {
-      border-color: var(--theme-accent);
-      background: var(--theme-accent);
-      color: var(--theme-accent-contrast);
-      font-weight: 700;
-    }
-
-    .user-frames-gallery {
-      display: flex;
-      gap: 8px;
-      overflow-x: auto;
-      padding-bottom: 2px;
-    }
-
-    .user-frame-item {
-      min-width: 64px;
-      height: 48px;
-      border-radius: 10px;
-      border: 1.5px solid var(--theme-border);
-      background: var(--theme-soft);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 0.72rem;
-      color: var(--theme-ink);
-      cursor: pointer;
-      overflow: hidden;
-    }
-
-    .user-frame-item.active {
-      border-color: var(--theme-accent);
-      box-shadow: 0 0 0 2px var(--theme-accent);
-    }
-
-    .user-frame-item img {
-      width: 100%;
-      height: 100%;
-      object-fit: contain;
-    }
-
-    .color-row {
-      display: flex;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
-
-    .swatch-btn {
-      width: 30px;
-      height: 30px;
-      border-radius: 50%;
-      border: 2px solid var(--theme-border);
-      cursor: pointer;
-    }
-
-    .swatch-btn.active {
-      border-color: var(--theme-accent);
-      transform: scale(1.14);
-      box-shadow: 0 0 0 2px var(--theme-accent);
-    }
-
-    .bottom-camera-bar {
-      position: absolute;
-      bottom: 22px;
-      left: 50%;
-      transform: translateX(-50%);
-      z-index: 9;
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      background: var(--theme-surface);
-      backdrop-filter: blur(10px);
-      padding: 10px 16px;
-      border-radius: 999px;
-      border: 1.5px solid var(--theme-border);
-      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.22);
-    }
-
-    .btn-capture {
-      padding: 14px 28px;
-      border-radius: 999px;
-      border: none;
-      background: var(--theme-accent);
-      color: var(--theme-accent-contrast);
-      font-size: 1rem;
-      font-weight: 700;
-      letter-spacing: 0.5px;
-      cursor: pointer;
-      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.2);
-      white-space: nowrap;
-    }
-
-    .btn-pill-theme {
-      padding: 11px 16px;
-      border-radius: 999px;
-      border: 1.5px solid var(--theme-border);
-      background: var(--theme-soft);
-      color: var(--theme-ink);
-      font-size: 0.85rem;
-      font-weight: 600;
-      cursor: pointer;
-      white-space: nowrap;
-    }
-
-    /* =========================================
-       4. RESULTADO
-       ========================================= */
-    #result-screen {
-      background: var(--theme-bg);
-      align-items: center;
-      justify-content: center;
-      gap: 30px;
-      padding: 20px;
-      transition: background-color 0.35s ease;
-    }
-
-    #final-strip {
-      max-height: 88vh;
-      max-width: 60vw;
-      border-radius: 14px;
-      box-shadow: 0 14px 36px rgba(20, 24, 28, 0.2);
-    }
-
-    .result-panel {
-      width: 270px;
-      background: var(--theme-surface);
-      border: 1.5px solid var(--theme-border);
-      border-radius: 22px;
-      padding: 20px;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.12);
-    }
-
-    .btn-ghost {
-      width: 100%;
-      padding: 11px;
-      border-radius: 12px;
-      border: 1.5px solid var(--theme-border);
-      background: var(--theme-soft);
-      color: var(--theme-ink);
-      font-size: 0.9rem;
-      font-weight: 600;
-      cursor: pointer;
-    }
-  </style>
-</head>
-<body>
-
-  <!-- 1. ADMINISTRADOR -->
-  <div id="admin-screen" class="screen">
-    <div class="admin-header">
-      <div>
-        <h2>⚙️ Panel de Administrador</h2>
-        <p style="color:#a4a4b2; font-size:0.88rem;">Configura marcos, tipografía, imagen de inicio y textos.</p>
-      </div>
-      <button class="btn-launch" id="btn-launch-kiosk">✨ Ir a Pantalla de Inicio</button>
-    </div>
-
-    <div class="admin-grid">
-      <div class="admin-card">
-        <h3>1. Marcos PNG para Usuarios</h3>
-        <p>Sube marcos PNG transparentes para que los elijan en la pantalla previa y en la cámara.</p>
-        <label class="upload-zone">
-          ➕ Subir Marcos PNG
-          <input type="file" id="admin-upload-frame" accept="image/png" multiple style="display:none;">
-        </label>
-        <div id="frames-list"></div>
-      </div>
-
-      <div class="admin-card">
-        <h3>2. Imagen de Inicio y Colores Automáticos</h3>
-        <p>Al elegir una imagen, los menús y botones toman automáticamente sus colores.</p>
-        <label class="upload-zone">
-          🖼️ Elegir Imagen de Bienvenida
-          <input type="file" id="admin-upload-bg" accept="image/*" style="display:none;">
-        </label>
-
-        <div class="palette-preview">
-          <span>Paleta detectada:</span>
-          <div class="palette-dot" id="dot-bg" title="Fondo"></div>
-          <div class="palette-dot" id="dot-soft" title="Tarjetas"></div>
-          <div class="palette-dot" id="dot-accent" title="Botones"></div>
-        </div>
-
-        <label class="upload-zone">
-          🔤 Subir Tipografía (.ttf / .otf)
-          <input type="file" id="admin-upload-font" accept=".ttf,.otf,.woff" style="display:none;">
-        </label>
-        <span id="font-status" style="font-size:0.82rem; color:#8ce99a;">Fuente actual: Clásica Editorial</span>
-      </div>
-
-      <div class="admin-card">
-        <h3>3. Textos y Seguridad</h3>
-        <label style="font-size:0.82rem; color:#ccc;">Título en la tira / evento:</label>
-        <input type="text" id="admin-event-title" value="NUESTRO EVENTO ✨">
-
-        <label style="font-size:0.82rem; color:#ccc;">Etiqueta inferior en inicio:</label>
-        <input type="text" id="admin-welcome-sub" value="Toca la pantalla para comenzar">
-
-        <label style="font-size:0.82rem; color:#ccc;">PIN de Administrador:</label>
-        <input type="text" id="admin-pin" value="1234" maxlength="6">
-      </div>
-    </div>
-  </div>
-
-  <!-- 2. BIENVENIDA "TAP TO START" -->
-  <div id="welcome-screen" class="screen active">
-    <button id="btn-open-admin" onclick="event.stopPropagation();">⚙️ Admin</button>
-    <div class="welcome-card-wrapper">
-      <img id="welcome-hero-img" alt="Fondo de bienvenida">
-      <div class="welcome-default-bg" id="welcome-default-bg">
-        <div class="post-card-frame">
-          <div class="post-inner-box"></div>
-        </div>
-      </div>
-
-      <div class="tap-overlay-text">
-        <div class="tap-word">TAP</div>
-        <div class="to-word">to</div>
-        <div class="start-word">START</div>
-      </div>
-
-      <div id="welcome-event-caption">Toca la pantalla para comenzar</div>
-    </div>
-  </div>
-
-  <!-- 2.5 PANTALLA INTERMEDIA PARA ELEGIR MARCO Y OPCIONES ANTES DE LA CÁMARA -->
-  <div id="picker-screen" class="screen">
-    <div class="landscape-silhouette"></div>
-
-    <div class="picker-top-header">
-      <div>
-        <div class="picker-greeting">Elige tu estilo.</div>
-        <div class="picker-subtitle">Selecciona un marco y tu plantilla antes de pasar a la cámara.</div>
-        <div class="picker-accent-bar"></div>
-      </div>
-      <div id="picker-summary-badge" style="font-family:system-ui,sans-serif; font-size:0.85rem; padding:8px 14px; border-radius:999px; background:var(--theme-surface); border:1.5px solid var(--theme-border);">
-        Marco: Ninguno · 1 Foto
-      </div>
-    </div>
-
-    <div class="picker-main-grid">
-      <!-- Cuadrícula de accesos rápidos estilo referencia -->
-      <div class="quick-tiles-panel">
-        <div class="tiles-row-3">
-          <button class="square-tile-btn" id="tile-open-frames" type="button">
-            <div class="tile-box teal">🖼️</div>
-            <span class="tile-label">MARCOS</span>
-          </button>
-          <button class="square-tile-btn" id="tile-open-templates" type="button">
-            <div class="tile-box ochre">🎞️</div>
-            <span class="tile-label">PLANTILLA</span>
-          </button>
-          <button class="square-tile-btn" id="tile-open-filters" type="button">
-            <div class="tile-box sage">✨</div>
-            <span class="tile-label">EFECTOS</span>
-          </button>
-        </div>
-
-        <div class="tiles-row-2">
-          <button class="square-tile-btn" id="tile-open-colors" type="button">
-            <div class="tile-box sand">🎨</div>
-            <span class="tile-label">COLORES</span>
-          </button>
-          <button class="square-tile-btn" id="tile-go-camera" type="button">
-            <div class="tile-box teal">📷</div>
-            <span class="tile-label">CÁMARA</span>
-          </button>
-        </div>
-      </div>
-
-      <!-- Menús desplegables para elegir marco, plantilla, efectos y colores -->
-      <div class="picker-dropdowns-panel">
-        <details class="menu-dropdown" id="picker-dd-frames" open>
-          <summary>🖼️ Elegir Marco</summary>
-          <div class="dropdown-body">
-            <div class="user-frames-gallery" id="picker-frames-gallery">
-              <div class="user-frame-item active" data-index="-1">Ninguno</div>
-            </div>
-          </div>
-        </details>
-
-        <details class="menu-dropdown" id="picker-dd-templates" open>
-          <summary>🎞️ Plantilla de Fotos</summary>
-          <div class="dropdown-body">
-            <div class="option-grid" id="picker-template-selector">
-              <button class="opt-pill active" data-template="single" data-photos="1" data-label="1 Foto">1 Foto</button>
-              <button class="opt-pill" data-template="strip3" data-photos="3" data-label="Tira de 3">Tira de 3</button>
-              <button class="opt-pill" data-template="strip4" data-photos="4" data-label="Tira de 4">Tira de 4</button>
-              <button class="opt-pill" data-template="grid4" data-photos="4" data-label="Cuadrícula 2×2">Cuadrícula 2×2</button>
-            </div>
-          </div>
-        </details>
-
-        <details class="menu-dropdown" id="picker-dd-filters">
-          <summary>✨ Efectos y Filtros</summary>
-          <div class="dropdown-body">
-            <div class="option-grid" id="picker-filter-selector">
-              <button class="opt-pill active" data-filter="normal">Normal</button>
-              <button class="opt-pill" data-filter="bw">B / N</button>
-              <button class="opt-pill" data-filter="sepia">Vintage</button>
-              <button class="opt-pill" data-filter="bright">Luminoso</button>
-            </div>
-          </div>
-        </details>
-
-        <details class="menu-dropdown" id="picker-dd-colors">
-          <summary>🎨 Colores de Tira</summary>
-          <div class="dropdown-body">
-            <div class="color-row" id="picker-color-selector">
-              <button class="swatch-btn active" id="picker-auto-swatch" data-bg="#ffffff" data-text="#1d2226" style="background:#ffffff;" title="Color del tema"></button>
-              <button class="swatch-btn" data-bg="#f4e6e0" data-text="#4a2c26" style="background:#f4e6e0;" title="Rubor"></button>
-              <button class="swatch-btn" data-bg="#e6ede6" data-text="#233626" style="background:#e6ede6;" title="Salvia"></button>
-              <button class="swatch-btn" data-bg="#1d1b1a" data-text="#ffffff" style="background:#1d1b1a;" title="Carbón"></button>
-              <button class="swatch-btn" data-bg="#efe8f5" data-text="#38284a" style="background:#efe8f5;" title="Lavanda"></button>
-            </div>
-          </div>
-        </details>
-      </div>
-    </div>
-
-    <div class="picker-bottom-bar">
-      <button class="btn-pill-theme" id="btn-picker-back">← Volver a Inicio</button>
-      <button class="btn-capture" id="btn-proceed-to-camera">📸 IR A LA CÁMARA</button>
-    </div>
-  </div>
-
-  <!-- 3. PANTALLA COMPLETA DE CÁMARA -->
-  <div id="booth-screen" class="screen">
-    <video id="video" class="filter-normal" autoplay playsinline></video>
-    <img id="live-frame-overlay" alt="Marco seleccionado">
-    <div id="status-badge">Plantilla: 1 Foto</div>
-    <div id="countdown"></div>
-    <div id="flash"></div>
-
-    <div class="floating-menus">
-      <details class="menu-dropdown">
-        <summary>🖼️ Marcos</summary>
-        <div class="dropdown-body">
-          <div class="user-frames-gallery" id="user-frames-gallery">
-            <div class="user-frame-item active" data-index="-1">Ninguno</div>
-          </div>
-        </div>
-      </details>
-
-      <details class="menu-dropdown">
-        <summary>🎞️ Plantilla de Fotos</summary>
-        <div class="dropdown-body">
-          <div class="option-grid" id="template-selector">
-            <button class="opt-pill active" data-template="single" data-photos="1" data-label="1 Foto">1 Foto</button>
-            <button class="opt-pill" data-template="strip3" data-photos="3" data-label="Tira de 3">Tira de 3</button>
-            <button class="opt-pill" data-template="strip4" data-photos="4" data-label="Tira de 4">Tira de 4</button>
-            <button class="opt-pill" data-template="grid4" data-photos="4" data-label="Cuadrícula 2×2">Cuadrícula 2×2</button>
-          </div>
-        </div>
-      </details>
-
-      <details class="menu-dropdown">
-        <summary>✨ Efectos y Filtros</summary>
-        <div class="dropdown-body">
-          <div class="option-grid" id="filter-selector">
-            <button class="opt-pill active" data-filter="normal">Normal</button>
-            <button class="opt-pill" data-filter="bw">B / N</button>
-            <button class="opt-pill" data-filter="sepia">Vintage</button>
-            <button class="opt-pill" data-filter="bright">Luminoso</button>
-          </div>
-        </div>
-      </details>
-
-      <details class="menu-dropdown">
-        <summary>🎨 Colores de Tira</summary>
-        <div class="dropdown-body">
-          <div class="color-row" id="color-selector">
-            <button class="swatch-btn active" id="auto-swatch-btn" data-bg="#ffffff" data-text="#1f2428" style="background:#ffffff;" title="Color del tema"></button>
-            <button class="swatch-btn" data-bg="#f4e6e0" data-text="#4a2c26" style="background:#f4e6e0;" title="Rubor"></button>
-            <button class="swatch-btn" data-bg="#e6ede6" data-text="#233626" style="background:#e6ede6;" title="Salvia"></button>
-            <button class="swatch-btn" data-bg="#1d1b1a" data-text="#ffffff" style="background:#1d1b1a;" title="Carbón"></button>
-            <button class="swatch-btn" data-bg="#efe8f5" data-text="#38284a" style="background:#efe8f5;" title="Lavanda"></button>
-          </div>
-        </div>
-      </details>
-    </div>
-
-    <div class="bottom-camera-bar">
-      <button class="btn-pill-theme" id="btn-back-picker">← Marcos</button>
-      <button class="btn-capture" id="btn-start">📸 TOMAR FOTO</button>
-      <button class="btn-pill-theme" id="btn-switch">🔄 Cámara</button>
-    </div>
-  </div>
-
-  <!-- 4. RESULTADO -->
-  <div id="result-screen" class="screen">
-    <img id="final-strip" alt="Resultado final">
-    <div class="result-panel">
-      <h2 style="font-size:1.6rem;">¡Lista tu foto!</h2>
-      <button class="btn-capture" id="btn-download" style="width:100%;">💾 Guardar Foto</button>
-      <button class="btn-ghost" id="btn-retake">🔁 Tomar Otra</button>
-      <button class="btn-ghost" id="btn-finish-session">🏠 Volver a TAP to START</button>
-    </div>
-  </div>
-
-  <canvas id="canvas" style="display:none;"></canvas>
-
-  <script>
-    const DEFAULT_WELCOME_IMAGE = "";
-
-    let savedFrames = JSON.parse(localStorage.getItem('pb_frames') || '[]');
-    let customFontName = "'Georgia', 'Times New Roman', serif";
-    let customFontData = localStorage.getItem('pb_font') || null;
-    let customWelcomeImg = localStorage.getItem('pb_welcome_bg') || DEFAULT_WELCOME_IMAGE || null;
-
-    let selectedFrameIndex = -1;
-    let currentTemplate = 'single';
-    let currentTemplateLabel = '1 Foto';
-    let totalPhotos = 1;
-    let currentFilter = 'normal';
-    let frameBg = '#ffffff';
-    let frameText = '#1f2428';
-    let currentFacingMode = 'user';
-    let stream = null;
-
-    const filterMap = {
-      normal: 'none',
-      bw: 'grayscale(100%) contrast(1.2)',
-      sepia: 'sepia(80%) contrast(1.1)',
-      bright: 'brightness(1.12) contrast(1.08) saturate(1.15)'
-    };
-
-    function showScreen(id) {
-      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
-      document.getElementById(id).classList.add('active');
-    }
-
-    function updatePickerSummary() {
-      const frameLabel = selectedFrameIndex >= 0 ? `Marco #${selectedFrameIndex + 1}` : 'Sin marco';
-      document.getElementById('picker-summary-badge').textContent = `${frameLabel} · ${currentTemplateLabel}`;
-      document.getElementById('status-badge').textContent = `Plantilla: ${currentTemplateLabel} · ${frameLabel}`;
-      document.getElementById('btn-start').textContent =
-        totalPhotos === 1 ? '📸 TOMAR FOTO' : `📸 TOMAR ${totalPhotos} FOTOS`;
-    }
-
-    function syncLiveFrameOverlay() {
-      const overlay = document.getElementById('live-frame-overlay');
-      if (selectedFrameIndex >= 0 && savedFrames[selectedFrameIndex]) {
-        overlay.src = savedFrames[selectedFrameIndex];
-        overlay.style.display = 'block';
-      } else {
-        overlay.style.display = 'none';
-      }
-      updatePickerSummary();
-    }
-
-    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-    function playBeep(freq = 640, duration = 0.11) {
-      if (audioCtx.state === 'suspended') audioCtx.resume();
-      const osc = audioCtx.createOscillator();
-      const gain = audioCtx.createGain();
-      osc.frequency.value = freq;
-      osc.connect(gain);
-      gain.connect(audioCtx.destination);
-      osc.start();
-      gain.gain.exponentialRampToValueAtTime(0.00001, audioCtx.currentTime + duration);
-      osc.stop(audioCtx.currentTime + duration);
-    }
-
-    function extractAndApplyThemeFromImage(imgElement) {
-      try {
-        const sampleCanvas = document.createElement('canvas');
-        const ctx = sampleCanvas.getContext('2d');
-        sampleCanvas.width = 48;
-        sampleCanvas.height = 48;
-        ctx.drawImage(imgElement, 0, 0, 48, 48);
-        const data = ctx.getImageData(0, 0, 48, 48).data;
-
-        let rSum = 0, gSum = 0, bSum = 0, count = 0;
-        let darkR = 45, darkG = 55, darkB = 65, lowestLum = 999;
-
-        for (let i = 0; i < data.length; i += 16) {
-          const r = data[i], g = data[i + 1], b = data[i + 2], a = data[i + 3];
-          if (a < 128) continue;
-          const lum = 0.299 * r + 0.587 * g + 0.114 * b;
-          rSum += r; gSum += g; bSum += b; count++;
-
-          if (lum > 35 && lum < 175 && lum < lowestLum) {
-            lowestLum = lum;
-            darkR = r; darkG = g; darkB = b;
-          }
-        }
-
-        if (!count) return;
-        const avgR = Math.round(rSum / count);
-        const avgG = Math.round(gSum / count);
-        const avgB = Math.round(bSum / count);
-
-        const bgHex = `rgb(${avgR}, ${avgG}, ${avgB})`;
-        const softR = Math.min(255, Math.round(avgR + (255 - avgR) * 0.72));
-        const softG = Math.min(255, Math.round(avgG + (255 - avgG) * 0.72));
-        const softB = Math.min(255, Math.round(avgB + (255 - avgB) * 0.72));
-        const softHex = `rgb(${softR}, ${softG}, ${softB})`;
-
-        const borderR = Math.max(0, Math.round(avgR * 0.85));
-        const borderG = Math.max(0, Math.round(avgG * 0.85));
-        const borderB = Math.max(0, Math.round(avgB * 0.85));
-        const borderHex = `rgb(${borderR}, ${borderG}, ${borderB})`;
-
-        const accentHex = `rgb(${darkR}, ${darkG}, ${darkB})`;
-        const accentLum = 0.299 * darkR + 0.587 * darkG + 0.114 * darkB;
-        const accentContrast = accentLum > 145 ? '#1b1e22' : '#ffffff';
-
-        const root = document.documentElement.style;
-        root.setProperty('--theme-bg', bgHex);
-        root.setProperty('--theme-surface', `rgba(${softR}, ${softG}, ${softB}, 0.94)`);
-        root.setProperty('--theme-soft', softHex);
-        root.setProperty('--theme-border', borderHex);
-        root.setProperty('--theme-ink', '#1d2226');
-        root.setProperty('--theme-accent', accentHex);
-        root.setProperty('--theme-accent-contrast', accentContrast);
-
-        document.getElementById('dot-bg').style.background = bgHex;
-        document.getElementById('dot-soft').style.background = softHex;
-        document.getElementById('dot-accent').style.background = accentHex;
-
-        [document.getElementById('auto-swatch-btn'), document.getElementById('picker-auto-swatch')].forEach(sw => {
-          if (!sw) return;
-          sw.dataset.bg = softHex;
-          sw.dataset.text = '#1d2226';
-          sw.style.background = softHex;
-          if (sw.classList.contains('active')) {
-            frameBg = softHex;
-            frameText = '#1d2226';
-          }
-        });
-      } catch (e) {
-        console.warn('No se pudo extraer paleta:', e);
-      }
-    }
-
-    function applyWelcomeImage(src) {
-      const heroImg = document.getElementById('welcome-hero-img');
-      const fallbackBg = document.getElementById('welcome-default-bg');
-      if (src) {
-        heroImg.onload = () => extractAndApplyThemeFromImage(heroImg);
-        heroImg.src = src;
-        heroImg.style.display = 'block';
-        fallbackBg.style.display = 'none';
-      } else {
-        heroImg.style.display = 'none';
-        fallbackBg.style.display = 'flex';
-        document.getElementById('dot-bg').style.background = '#f6f3ee';
-        document.getElementById('dot-soft').style.background = '#ede7df';
-        document.getElementById('dot-accent').style.background = '#c59b52';
-      }
-    }
-
-    async function applyCustomFont(base64) {
-      if (!base64) return;
-      try {
-        const fontFace = new FontFace('BoothCustomFont', `url(${base64})`);
-        await fontFace.load();
-        document.fonts.add(fontFace);
-        customFontName = 'BoothCustomFont';
-        document.querySelectorAll('#welcome-screen, #welcome-screen *, #picker-screen, #picker-screen *').forEach(el => {
-          el.style.fontFamily = customFontName;
-        });
-        document.getElementById('font-status').textContent = 'Fuente personalizada activa ✅';
-      } catch (err) {
-        console.error(err);
-      }
-    }
-
-    applyWelcomeImage(customWelcomeImg);
-    if (customFontData) applyCustomFont(customFontData);
-
-    function renderFrames() {
-      const adminList = document.getElementById('frames-list');
-      const userGallery = document.getElementById('user-frames-gallery');
-      const pickerGallery = document.getElementById('picker-frames-gallery');
-
-      adminList.innerHTML = '';
-      const emptyItemHtml = `<div class="user-frame-item ${selectedFrameIndex === -1 ? 'active' : ''}" data-index="-1">Ninguno</div>`;
-      userGallery.innerHTML = emptyItemHtml;
-      pickerGallery.innerHTML = emptyItemHtml;
-
-      savedFrames.forEach((src, idx) => {
-        const thumb = document.createElement('div');
-        thumb.className = 'frame-thumb';
-        thumb.innerHTML = `<img src="${src}"><button onclick="deleteFrame(${idx})">✕</button>`;
-        adminList.appendChild(thumb);
-
-        const itemHtml = `<div class="user-frame-item ${selectedFrameIndex === idx ? 'active' : ''}" data-index="${idx}"><img src="${src}"></div>`;
-        userGallery.insertAdjacentHTML('beforeend', itemHtml);
-        pickerGallery.insertAdjacentHTML('beforeend', itemHtml);
-      });
-
-      document.querySelectorAll('.user-frame-item').forEach(item => {
-        item.addEventListener('click', () => {
-          selectedFrameIndex = parseInt(item.dataset.index);
-          document.querySelectorAll('.user-frame-item').forEach(i => {
-            i.classList.toggle('active', parseInt(i.dataset.index) === selectedFrameIndex);
-          });
-          syncLiveFrameOverlay();
-        });
-      });
-
-      syncLiveFrameOverlay();
-    }
-
-    window.deleteFrame = (idx) => {
-      savedFrames.splice(idx, 1);
-      localStorage.setItem('pb_frames', JSON.stringify(savedFrames));
-      if (selectedFrameIndex === idx) selectedFrameIndex = -1;
-      renderFrames();
-    };
-
-    document.getElementById('admin-upload-frame').addEventListener('change', (e) => {
-      Array.from(e.target.files).forEach(file => {
-        const reader = new FileReader();
-        reader.onload = (ev) => {
-          savedFrames.push(ev.target.result);
-          try {
-            localStorage.setItem('pb_frames', JSON.stringify(savedFrames));
-          } catch {
-            alert('Almacenamiento lleno: usa imágenes PNG más ligeras.');
-          }
-          renderFrames();
-        };
-        reader.readAsDataURL(file);
-      });
-    });
-
-    document.getElementById('admin-upload-bg').addEventListener('change', (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = (ev) => {
-        customWelcomeImg = ev.target.result;
-        try {
-          localStorage.setItem('pb_welcome_bg', customWelcomeImg);
-        } catch {
-          alert('Imagen muy pesada para guardar; se mostrará mientras dure la sesión.');
-        }
-        applyWelcomeImage(customWelcomeImg);
-      };
-      reader.readAsDataURL(file);
-    });
-
-    document.getElementById('admin-upload-font').addEventListener('change', (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = (ev) => {
-        customFontData = ev.target.result;
-        localStorage.setItem('pb_font', customFontData);
-        applyCustomFont(customFontData);
-      };
-      reader.readAsDataURL(file);
-    });
-
-    document.getElementById('btn-launch-kiosk').addEventListener('click', () => {
-      document.getElementById('welcome-event-caption').textContent =
-        document.getElementById('admin-welcome-sub').value || 'Toca la pantalla para comenzar';
-      showScreen('welcome-screen');
-    });
-
-    document.getElementById('btn-open-admin').addEventListener('click', () => {
-      const pin = document.getElementById('admin-pin').value || '1234';
-      const entered = prompt('PIN de Administrador:');
-      if (entered === pin) showScreen('admin-screen');
-      else if (entered !== null) alert('PIN incorrecto');
-    });
-
-    // De Bienvenida ("TAP to START") -> Pantalla Intermedia de Selección
-    document.getElementById('welcome-screen').addEventListener('click', () => {
-      showScreen('picker-screen');
-    });
-
-    document.getElementById('btn-picker-back').addEventListener('click', () => {
-      showScreen('welcome-screen');
-    });
-
-    // Atajos de tarjetas cuadradas en pantalla intermedia
-    document.getElementById('tile-open-frames').addEventListener('click', () => {
-      document.getElementById('picker-dd-frames').open = true;
-    });
-    document.getElementById('tile-open-templates').addEventListener('click', () => {
-      document.getElementById('picker-dd-templates').open = true;
-    });
-    document.getElementById('tile-open-filters').addEventListener('click', () => {
-      document.getElementById('picker-dd-filters').open = true;
-    });
-    document.getElementById('tile-open-colors').addEventListener('click', () => {
-      document.getElementById('picker-dd-colors').open = true;
-    });
-
-    const video = document.getElementById('video');
-    async function startCamera() {
-      if (stream) stream.getTracks().forEach(t => t.stop());
-      try {
-        stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: currentFacingMode, width: { ideal: 1280 }, height: { ideal: 960 } },
-          audio: false
-        });
-        video.srcObject = stream;
-        video.style.transform = currentFacingMode === 'user' ? 'scaleX(-1)' : 'scaleX(1)';
-      } catch (err) {
-        alert('Error al acceder a la cámara: ' + err.message);
-      }
-    }
-
-    function stopCamera() {
-      if (stream) {
-        stream.getTracks().forEach(t => t.stop());
-        stream = null;
-      }
-    }
-
-    function goToCameraScreen() {
-      syncLiveFrameOverlay();
-      showScreen('booth-screen');
-      startCamera();
-    }
-
-    document.getElementById('tile-go-camera').addEventListener('click', goToCameraScreen);
-    document.getElementById('btn-proceed-to-camera').addEventListener('click', goToCameraScreen);
-
-    document.getElementById('btn-back-picker').addEventListener('click', () => {
-      stopCamera();
-      showScreen('picker-screen');
-    });
-
-    document.getElementById('btn-switch').addEventListener('click', () => {
-      currentFacingMode = currentFacingMode === 'user' ? 'environment' : 'user';
-      startCamera();
-    });
-
-    // Sincronizar plantillas entre pantalla intermedia y cámara
-    function setTemplateSelection(template, photos, label) {
-      currentTemplate = template;
-      totalPhotos = photos;
-      currentTemplateLabel = label;
-      document.querySelectorAll('#picker-template-selector .opt-pill, #template-selector .opt-pill').forEach(b => {
-        b.classList.toggle('active', b.dataset.template === template);
-      });
-      updatePickerSummary();
-    }
-
-    document.querySelectorAll('#picker-template-selector .opt-pill, #template-selector .opt-pill').forEach(btn => {
-      btn.addEventListener('click', () => {
-        setTemplateSelection(btn.dataset.template, parseInt(btn.dataset.photos), btn.dataset.label);
-      });
-    });
-
-    // Sincronizar filtros
-    function setFilterSelection(filter) {
-      currentFilter = filter;
-      video.className = `filter-${currentFilter}`;
-      document.querySelectorAll('#picker-filter-selector .opt-pill, #filter-selector .opt-pill').forEach(b => {
-        b.classList.toggle('active', b.dataset.filter === filter);
-      });
-    }
-
-    document.querySelectorAll('#picker-filter-selector .opt-pill, #filter-selector .opt-pill').forEach(btn => {
-      btn.addEventListener('click', () => setFilterSelection(btn.dataset.filter));
-    });
-
-    // Sincronizar colores de tira
-    function setColorSelection(bg, text) {
-      frameBg = bg;
-      frameText = text;
-      document.querySelectorAll('#picker-color-selector .swatch-btn, #color-selector .swatch-btn').forEach(b => {
-        b.classList.toggle('active', b.dataset.bg === bg);
-      });
-    }
-
-    document.querySelectorAll('#picker-color-selector .swatch-btn, #color-selector .swatch-btn').forEach(btn => {
-      btn.addEventListener('click', () => setColorSelection(btn.dataset.bg, btn.dataset.text));
-    });
-
-    const sleep = ms => new Promise(res => setTimeout(res, ms));
-    function triggerFlash() {
-      const flash = document.getElementById('flash');
-      flash.style.opacity = '1';
-      playBeep(1050, 0.16);
-      setTimeout(() => { flash.style.opacity = '0'; }, 150);
-    }
-
-    document.getElementById('btn-start').addEventListener('click', async () => {
-      const btnStart = document.getElementById('btn-start');
-      const countdownEl = document.getElementById('countdown');
-      const statusBadge = document.getElementById('status-badge');
-      btnStart.disabled = true;
-
-      const captured = [];
-      const frameImg = selectedFrameIndex >= 0 ? new Image() : null;
-      if (frameImg) frameImg.src = savedFrames[selectedFrameIndex];
-
-      for (let i = 1; i <= totalPhotos; i++) {
-        statusBadge.textContent = totalPhotos > 1 ? `Foto ${i} de ${totalPhotos}` : '¡Prepárate!';
-        for (let c = 3; c > 0; c--) {
-          countdownEl.textContent = c;
-          playBeep(640, 0.1);
-          await sleep(1000);
-        }
-        countdownEl.textContent = '';
-        triggerFlash();
-
-        const tempCanvas = document.createElement('canvas');
-        tempCanvas.width = video.videoWidth || 1280;
-        tempCanvas.height = video.videoHeight || 960;
-        const tCtx = tempCanvas.getContext('2d');
-        tCtx.filter = filterMap[currentFilter];
-
-        if (currentFacingMode === 'user') {
-          tCtx.translate(tempCanvas.width, 0);
-          tCtx.scale(-1, 1);
-        }
-        tCtx.drawImage(video, 0, 0, tempCanvas.width, tempCanvas.height);
-
-        tCtx.setTransform(1, 0, 0, 1, 0, 0);
-        tCtx.filter = 'none';
-        if (frameImg) {
-          tCtx.drawImage(frameImg, 0, 0, tempCanvas.width, tempCanvas.height);
-        }
-
-        captured.push(tempCanvas);
-        if (i < totalPhotos) await sleep(800);
-      }
-
-      generateFinalLayout(captured);
-      btnStart.disabled = false;
-      updatePickerSummary();
-    });
-
-    function generateFinalLayout(photos) {
-      const canvas = document.getElementById('canvas');
-      const ctx = canvas.getContext('2d');
-      const padding = 32;
-      const footerH = 115;
-
-      if (currentTemplate === 'grid4') {
-        const photoW = 540;
-        const photoH = 405;
-        canvas.width = (photoW * 2) + (padding * 3);
-        canvas.height = (photoH * 2) + (padding * 3) + footerH;
-
-        ctx.fillStyle = frameBg;
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-        photos.slice(0, 4).forEach((photo, idx) => {
-          const col = idx % 2;
-          const row = Math.floor(idx / 2);
-          const x = padding + col * (photoW + padding);
-          const y = padding + row * (photoH + padding);
-          ctx.drawImage(photo, x, y, photoW, photoH);
-        });
-      } else {
-        const photoW = currentTemplate === 'single' ? 900 : 560;
-        const photoH = currentTemplate === 'single' ? 675 : 420;
-        canvas.width = photoW + (padding * 2);
-        canvas.height = (photoH * photos.length) + (padding * (photos.length + 1)) + footerH;
-
-        ctx.fillStyle = frameBg;
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-        photos.forEach((photo, idx) => {
-          const y = padding + idx * (photoH + padding);
-          ctx.drawImage(photo, padding, y, photoW, photoH);
-        });
-      }
-
-      const title = document.getElementById('admin-event-title').value || 'NUESTRO EVENTO ✨';
-      ctx.fillStyle = frameText;
-      ctx.font = `bold 32px ${customFontName}`;
-      ctx.textAlign = 'center';
-      ctx.fillText(title, canvas.width / 2, canvas.height - 62);
-
-      ctx.globalAlpha = 0.72;
-      ctx.font = `18px ${customFontName}`;
-      ctx.fillText(new Date().toLocaleDateString('es-MX'), canvas.width / 2, canvas.height - 26);
-      ctx.globalAlpha = 1.0;
-
-      document.getElementById('final-strip').src = canvas.toDataURL('image/png');
-      stopCamera();
-      showScreen('result-screen');
-    }
-
-    document.getElementById('btn-download').addEventListener('click', () => {
-      const link = document.createElement('a');
-      link.download = `photobooth-${currentTemplate}-${Date.now()}.png`;
-      link.href = document.getElementById('final-strip').src;
-      link.click();
-    });
-
-    document.getElementById('btn-retake').addEventListener('click', () => {
-      showScreen('booth-screen');
-      startCamera();
-    });
-
-    document.getElementById('btn-finish-session').addEventListener('click', () => {
-      showScreen('welcome-screen');
-    });
-
-    renderFrames();
-  </script>
-</body>
-</html>
+      z-index
