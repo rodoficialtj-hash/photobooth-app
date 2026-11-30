@@ -566,15 +566,15 @@
         <div class="mode-title">1 Foto</div>
         <div class="mode-desc">Se adapta al tamaño de tu marco</div>
       </div>
-      <div class="mode-card" data-mode="strip" data-shots="3">
+      <div class="mode-card" data-mode="strip" data-shots="4">
         <div class="mode-icon">🎞️</div>
-        <div class="mode-title">Tira 3 Fotos</div>
-        <div class="mode-desc">3 tomas con título y fecha</div>
+        <div class="mode-title">Tira 4 Fotos</div>
+        <div class="mode-desc">4 tomas distintas en tira</div>
       </div>
       <div class="mode-card" data-mode="grid" data-shots="4">
         <div class="mode-icon">⊞</div>
         <div class="mode-title">Cuadrícula 2×2</div>
-        <div class="mode-desc">4 tomas en una imagen</div>
+        <div class="mode-desc">4 tomas distintas en 2×2</div>
       </div>
     </div>
     <button id="btn-back-welcome" class="btn-ghost" style="margin-top: 24px;">← Volver al inicio</button>
@@ -733,9 +733,130 @@
       }
     };
 
-    const MAX_FRAME_DIM = 2048;
+    const MAX_FRAME_DIM = 1800;
 
-    /* Limpia el centro si el marco venía con fondo sólido y detecta el hueco para acomodar la foto */
+    /* Bóveda grande (IndexedDB) */
+    const DB_NAME = 'ProPhotoBoothVault';
+    const DB_VERSION = 1;
+    const STORE_NAME = 'vault_items';
+    let dbInstance = null;
+
+    function openVaultDB() {
+      return new Promise((resolve, reject) => {
+        if (dbInstance) return resolve(dbInstance);
+        const req = indexedDB.open(DB_NAME, DB_VERSION);
+        req.onupgradeneeded = (e) => {
+          const db = e.target.result;
+          if (!db.objectStoreNames.contains(STORE_NAME)) {
+            db.createObjectStore(STORE_NAME, { keyPath: 'key' });
+          }
+        };
+        req.onsuccess = (e) => {
+          dbInstance = e.target.result;
+          resolve(dbInstance);
+        };
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function vaultSet(key, value) {
+      const db = await openVaultDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, 'readwrite');
+        tx.objectStore(STORE_NAME).put({ key, value });
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+
+    async function vaultGet(key) {
+      const db = await openVaultDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, 'readonly');
+        const req = tx.objectStore(STORE_NAME).get(key);
+        req.onsuccess = () => resolve(req.result ? req.result.value : null);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    /* Detecta huecos transparentes (1 hueco o hasta 4 huecos en marcos de 4 espacios) */
+    function detectTransparentSlots(data, w, h) {
+      const cols = 64;
+      const rows = 64;
+      const cellW = w / cols;
+      const cellH = h / rows;
+      const grid = Array.from({ length: rows }, () => Array(cols).fill(false));
+
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          let trans = 0;
+          let samples = 0;
+          const x0 = Math.floor(c * cellW);
+          const y0 = Math.floor(r * cellH);
+          const x1 = Math.floor((c + 1) * cellW);
+          const y1 = Math.floor((r + 1) * cellH);
+
+          for (let y = y0; y < y1; y += 3) {
+            for (let x = x0; x < x1; x += 3) {
+              samples++;
+              if (data[(y * w + x) * 4 + 3] < 50) trans++;
+            }
+          }
+          if (samples > 0 && trans / samples > 0.65) {
+            grid[r][c] = true;
+          }
+        }
+      }
+
+      const visited = Array.from({ length: rows }, () => Array(cols).fill(false));
+      const regions = [];
+
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          if (!grid[r][c] || visited[r][c]) continue;
+          const q = [[r, c]];
+          visited[r][c] = true;
+          let minR = r, maxR = r, minC = c, maxC = c, count = 0;
+
+          while (q.length > 0) {
+            const [cr, cc] = q.shift();
+            count++;
+            if (cr < minR) minR = cr;
+            if (cr > maxR) maxR = cr;
+            if (cc < minC) minC = cc;
+            if (cc > maxC) maxC = cc;
+
+            const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+            for (const [dr, dc] of dirs) {
+              const nr = cr + dr, nc = cc + dc;
+              if (nr >= 0 && nr < rows && nc >= 0 && nc < cols && grid[nr][nc] && !visited[nr][nc]) {
+                visited[nr][nc] = true;
+                q.push([nr, nc]);
+              }
+            }
+          }
+
+          // Filtrar huecos suficientemente grandes (al menos ~3% del área)
+          if (count >= 12) {
+            regions.push({
+              x: (minC * cellW) / w,
+              y: (minR * cellH) / h,
+              w: ((maxC - minC + 1) * cellW) / w,
+              h: ((maxR - minR + 1) * cellH) / h
+            });
+          }
+        }
+      }
+
+      // Ordenar huecos de arriba hacia abajo y de izquierda a derecha
+      regions.sort((a, b) => {
+        if (Math.abs(a.y - b.y) > 0.08) return a.y - b.y;
+        return a.x - b.x;
+      });
+
+      return regions;
+    }
+
     function prepareFrameData(img) {
       const maxSide = Math.max(img.naturalWidth || img.width, img.naturalHeight || img.height);
       const scale = Math.min(1, MAX_FRAME_DIM / maxSide);
@@ -796,21 +917,11 @@
         ctx.putImageData(imgData, 0, 0);
       }
 
-      let minX = w, minY = h, maxX = 0, maxY = 0, foundHole = false;
-      for (let y = 0; y < h; y += 2) {
-        for (let x = 0; x < w; x += 2) {
-          if (data[(y * w + x) * 4 + 3] < 50) {
-            foundHole = true;
-            if (x < minX) minX = x;
-            if (x > maxX) maxX = x;
-            if (y < minY) minY = y;
-            if (y > maxY) maxY = y;
-          }
-        }
-      }
+      const finalData = ctx.getImageData(0, 0, w, h).data;
+      const slots = detectTransparentSlots(finalData, w, h);
 
-      const holeBox = (foundHole && maxX > minX + 20 && maxY > minY + 20)
-        ? { x: minX / w, y: minY / h, w: (maxX - minX) / w, h: (maxY - minY) / h }
+      const holeBox = slots.length > 0
+        ? slots[0]
         : { x: 0, y: 0, w: 1, h: 1 };
 
       return {
@@ -818,7 +929,8 @@
         width: w,
         height: h,
         aspectRatio: w / h,
-        holeBox
+        holeBox,
+        slots
       };
     }
 
@@ -843,7 +955,6 @@
       });
     }
 
-    /* Acomoda la caja de la cámara automáticamente según el marco elegido */
     async function adjustCameraToFrame() {
       const container = document.getElementById('camera-container');
       const overlay = document.getElementById('live-frame-overlay');
@@ -1101,6 +1212,24 @@
       ctx.drawImage(frameImg, x, y, w, h);
     }
 
+    /* Dibuja las 4 fotos en los 4 huecos detectados del marco, o reparte si hay menos de 4 huecos */
+    function drawMultiSlotFrame(ctx, frame, photos, canvasW, canvasH) {
+      const slots = frame.slots && frame.slots.length > 0 ? frame.slots : [{ x: 0, y: 0, w: 1, h: 1 }];
+
+      for (let i = 0; i < photos.length; i++) {
+        const slot = slots[i] || slots[slots.length - 1];
+        const padX = canvasW * 0.012;
+        const padY = canvasH * 0.012;
+        const fx = Math.max(0, slot.x * canvasW - padX);
+        const fy = Math.max(0, slot.y * canvasH - padY);
+        const fw = Math.min(canvasW - fx, slot.w * canvasW + padX * 2);
+        const fh = Math.min(canvasH - fy, slot.h * canvasH + padY * 2);
+        drawCover(ctx, photos[i], fx, fy, fw, fh);
+      }
+
+      ctx.drawImage(frame.imageElement, 0, 0, canvasW, canvasH);
+    }
+
     async function buildResult() {
       const canvas = document.getElementById('final-canvas');
       const ctx = canvas.getContext('2d');
@@ -1112,6 +1241,24 @@
       const today = new Date().toLocaleDateString('es-MX', { day: '2-digit', month: 'short', year: 'numeric' });
       const title = state.config.eventTitle || 'ProPhotoBooth';
       const fontFamily = getComputedStyle(document.body).getPropertyValue('--custom-font');
+
+      // Si el marco ya trae 4 espacios transparentes, usar el diseño completo de 4 espacios directamente
+      const hasFourSlots = frame && frame.slots && frame.slots.length >= 4 && state.mode !== 'single';
+
+      if (hasFourSlots) {
+        const base = 2000;
+        if (frame.aspectRatio >= 1) {
+          canvas.width = base;
+          canvas.height = Math.round(base / frame.aspectRatio);
+        } else {
+          canvas.height = base;
+          canvas.width = Math.round(base * frame.aspectRatio);
+        }
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        drawMultiSlotFrame(ctx, frame, state.capturedPhotos, canvas.width, canvas.height);
+        return;
+      }
 
       if (state.mode === 'single') {
         if (frame && frame.imageElement) {
@@ -1142,16 +1289,16 @@
           drawCover(ctx, state.capturedPhotos[0], 0, 0, canvas.width, canvas.height);
         }
       } else if (state.mode === 'strip') {
-        const slotW = 900;
-        const slotH = frame ? Math.round(slotW / Math.max(0.65, Math.min(1.4, frame.aspectRatio))) : 680;
-        const margin = 50;
+        const slotW = 860;
+        const slotH = frame ? Math.round(slotW / Math.max(0.65, Math.min(1.4, frame.aspectRatio))) : 620;
+        const margin = 44;
         const footerH = 185;
         canvas.width = slotW + margin * 2;
-        canvas.height = margin + (slotH + margin) * 3 + footerH;
+        canvas.height = margin + (slotH + margin) * 4 + footerH;
         ctx.fillStyle = '#ffffff';
         ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-        for (let i = 0; i < 3; i++) {
+        for (let i = 0; i < 4; i++) {
           const y = margin + i * (slotH + margin);
           if (state.capturedPhotos[i]) drawCover(ctx, state.capturedPhotos[i], margin, y, slotW, slotH);
           if (frame && frame.imageElement) drawContain(ctx, frame.imageElement, margin, y, slotW, slotH);
@@ -1188,12 +1335,23 @@
       }
     }
 
-    function saveData() {
+    async function saveData() {
       try {
-        localStorage.setItem('ppb_cfg_simple_v1', JSON.stringify(state.config));
-        localStorage.setItem('ppb_frames_simple_v1', JSON.stringify(state.uploadedFrames));
+        const lightConfig = {
+          eventTitle: state.config.eventTitle,
+          welcomeSub: state.config.welcomeSub,
+          timerSeconds: state.config.timerSeconds,
+          accentColor: state.config.accentColor,
+          bgPrimary: state.config.bgPrimary,
+          selectedDeviceId: state.config.selectedDeviceId,
+          mirror: state.config.mirror
+        };
+        localStorage.setItem('ppb_cfg_light_v1', JSON.stringify(lightConfig));
+        await vaultSet('uploadedFrames', state.uploadedFrames);
+        await vaultSet('bgImage', state.config.bgImage || '');
+        await vaultSet('customFontData', state.config.customFontData || '');
       } catch (e) {
-        alert('Se llenó el espacio de la tablet. Borra algunos marcos subidos o usa imágenes más ligeras.');
+        alert('No se pudo guardar un archivo. Intenta con una imagen un poco más ligera.');
       }
     }
 
@@ -1222,15 +1380,41 @@
       document.documentElement.style.setProperty('--accent-color', state.config.accentColor);
       document.documentElement.style.setProperty('--bg-primary', state.config.bgPrimary);
       applyFont(state.config.customFontData);
-      document.getElementById('frames-status').textContent = `${state.uploadedFrames.length} marcos guardados`;
+      document.getElementById('frames-status').textContent = `${state.uploadedFrames.length} marcos guardados en bóveda`;
     }
 
-    function loadData() {
+    async function loadData() {
       try {
-        const c = localStorage.getItem('ppb_cfg_simple_v1');
-        if (c) Object.assign(state.config, JSON.parse(c));
-        const f = localStorage.getItem('ppb_frames_simple_v1');
-        if (f) state.uploadedFrames = JSON.parse(f);
+        await openVaultDB();
+
+        const lightCfg = localStorage.getItem('ppb_cfg_light_v1');
+        if (lightCfg) {
+          Object.assign(state.config, JSON.parse(lightCfg));
+        } else {
+          const oldCfg = localStorage.getItem('ppb_cfg_simple_v1');
+          if (oldCfg) Object.assign(state.config, JSON.parse(oldCfg));
+        }
+
+        let framesFromVault = await vaultGet('uploadedFrames');
+        if (!framesFromVault) {
+          const oldFrames = localStorage.getItem('ppb_frames_simple_v1');
+          if (oldFrames) {
+            framesFromVault = JSON.parse(oldFrames);
+            await vaultSet('uploadedFrames', framesFromVault);
+          }
+        }
+        if (Array.isArray(framesFromVault)) {
+          state.uploadedFrames = framesFromVault;
+        }
+
+        const bgVault = await vaultGet('bgImage');
+        if (bgVault) state.config.bgImage = bgVault;
+
+        const fontVault = await vaultGet('customFontData');
+        if (fontVault) state.config.customFontData = fontVault;
+
+        localStorage.removeItem('ppb_cfg_simple_v1');
+        localStorage.removeItem('ppb_frames_simple_v1');
       } catch (e) {}
       refreshUI();
     }
@@ -1291,11 +1475,11 @@
       document.getElementById('admin-modal').classList.add('open');
     };
 
-    document.getElementById('btn-close-admin').onclick = () => {
+    document.getElementById('btn-close-admin').onclick = async () => {
       state.config.eventTitle = document.getElementById('admin-event-title').value.trim() || 'ProPhotoBooth';
       state.config.welcomeSub = document.getElementById('admin-welcome-sub').value.trim() || "Let's make your memories last.";
       state.config.timerSeconds = parseInt(document.getElementById('admin-timer').value, 10);
-      saveData();
+      await saveData();
       refreshUI();
       document.getElementById('admin-modal').classList.remove('open');
     };
@@ -1323,70 +1507,70 @@
           src: cleaned.dataUrl
         });
       }
-      saveData();
+      await saveData();
       refreshUI();
       renderFramesDrawer();
       e.target.value = '';
     };
 
-    document.getElementById('btn-clear-frames').onclick = () => {
+    document.getElementById('btn-clear-frames').onclick = async () => {
       state.uploadedFrames = [];
       state.selectedFrameId = null;
       state.preparedCache = {};
-      saveData();
+      await saveData();
       refreshUI();
       renderFramesDrawer();
     };
 
     document.getElementById('btn-trigger-bg').onclick = () => document.getElementById('admin-upload-bg').click();
-    document.getElementById('admin-upload-bg').onchange = (e) => {
+    document.getElementById('admin-upload-bg').onchange = async (e) => {
       const file = e.target.files[0];
       if (!file) return;
       const r = new FileReader();
-      r.onload = () => {
+      r.onload = async () => {
         state.config.bgImage = r.result;
-        saveData();
+        await saveData();
         refreshUI();
       };
       r.readAsDataURL(file);
     };
 
-    document.getElementById('btn-reset-bg').onclick = () => {
+    document.getElementById('btn-reset-bg').onclick = async () => {
       state.config.bgImage = '';
-      saveData();
+      await saveData();
       refreshUI();
     };
 
     document.getElementById('btn-trigger-font').onclick = () => document.getElementById('admin-upload-font').click();
-    document.getElementById('admin-upload-font').onchange = (e) => {
+    document.getElementById('admin-upload-font').onchange = async (e) => {
       const file = e.target.files[0];
       if (!file) return;
       const r = new FileReader();
-      r.onload = () => {
+      r.onload = async () => {
         state.config.customFontData = r.result;
-        saveData();
+        await saveData();
         refreshUI();
       };
       r.readAsDataURL(file);
     };
 
-    document.getElementById('btn-reset-font').onclick = () => {
+    document.getElementById('btn-reset-font').onclick = async () => {
       state.config.customFontData = '';
-      saveData();
+      await saveData();
       refreshUI();
     };
 
     document.getElementById('btn-refresh-cameras').onclick = populateCameraList;
-    document.getElementById('admin-camera-select').onchange = (e) => {
+    document.getElementById('admin-camera-select').onchange = async (e) => {
       state.config.selectedDeviceId = e.target.value;
-      saveData();
+      await saveData();
       if (state.stream) startCamera();
     };
 
-    document.getElementById('btn-toggle-mirror').onclick = () => {
+    document.getElementById('btn-toggle-mirror').onclick = async () => {
       state.config.mirror = !state.config.mirror;
       document.getElementById('video-preview').classList.toggle('no-mirror', !state.config.mirror);
-      saveData();
+      await saveData();
       refreshUI();
     };
 
