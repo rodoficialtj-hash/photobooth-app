@@ -811,4 +811,775 @@
       }
 
       const visited = Array.from({ length: rows }, () => Array(cols).fill(false));
-      const
+      const regions = [];
+
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          if (!grid[r][c] || visited[r][c]) continue;
+          const q = [[r, c]];
+          visited[r][c] = true;
+          let minR = r, maxR = r, minC = c, maxC = c, count = 0;
+
+          while (q.length > 0) {
+            const [cr, cc] = q.shift();
+            count++;
+            if (cr < minR) minR = cr;
+            if (cr > maxR) maxR = cr;
+            if (cc < minC) minC = cc;
+            if (cc > maxC) maxC = cc;
+
+            const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+            for (const [dr, dc] of dirs) {
+              const nr = cr + dr, nc = cc + dc;
+              if (nr >= 0 && nr < rows && nc >= 0 && nc < cols && grid[nr][nc] && !visited[nr][nc]) {
+                visited[nr][nc] = true;
+                q.push([nr, nc]);
+              }
+            }
+          }
+
+          if (count >= 12) {
+            regions.push({
+              x: (minC * cellW) / w,
+              y: (minR * cellH) / h,
+              w: ((maxC - minC + 1) * cellW) / w,
+              h: ((maxR - minR + 1) * cellH) / h
+            });
+          }
+        }
+      }
+
+      regions.sort((a, b) => {
+        if (Math.abs(a.y - b.y) > 0.08) return a.y - b.y;
+        return a.x - b.x;
+      });
+
+      return regions;
+    }
+
+    function prepareFrameData(img) {
+      const maxSide = Math.max(img.naturalWidth || img.width, img.naturalHeight || img.height);
+      const scale = Math.min(1, MAX_FRAME_DIM / maxSide);
+      const w = Math.max(1, Math.round((img.naturalWidth || img.width) * scale));
+      const h = Math.max(1, Math.round((img.naturalHeight || img.height) * scale));
+
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+      ctx.drawImage(img, 0, 0, w, h);
+
+      const imgData = ctx.getImageData(0, 0, w, h);
+      const data = imgData.data;
+
+      let transparentCount = 0;
+      const totalPixels = w * h;
+      for (let i = 3; i < data.length; i += 16) {
+        if (data[i] < 40) transparentCount++;
+      }
+      const hasTransparency = (transparentCount / (totalPixels / 4)) > 0.08;
+
+      if (!hasTransparency) {
+        const cx = Math.floor(w / 2);
+        const cy = Math.floor(h / 2);
+        const centerIdx = (cy * w + cx) * 4;
+        const cr = data[centerIdx];
+        const cg = data[centerIdx + 1];
+        const cb = data[centerIdx + 2];
+
+        const visited = new Uint8Array(totalPixels);
+        const stack = [cx, cy];
+        const tol = 38;
+
+        while (stack.length > 0) {
+          const y = stack.pop();
+          const x = stack.pop();
+          if (x < 0 || x >= w || y < 0 || y >= h) continue;
+          const pos = y * w + x;
+          if (visited[pos]) continue;
+          visited[pos] = 1;
+
+          const idx = pos * 4;
+          const dr = Math.abs(data[idx] - cr);
+          const dg = Math.abs(data[idx + 1] - cg);
+          const db = Math.abs(data[idx + 2] - cb);
+          const isFakeGrid = (
+            Math.abs(data[idx] - data[idx + 1]) < 8 &&
+            Math.abs(data[idx + 1] - data[idx + 2]) < 8 &&
+            data[idx] > 175
+          );
+
+          if ((dr <= tol && dg <= tol && db <= tol) || isFakeGrid) {
+            data[idx + 3] = 0;
+            stack.push(x + 1, y, x - 1, y, x, y + 1, x, y - 1);
+          }
+        }
+        ctx.putImageData(imgData, 0, 0);
+      }
+
+      const finalData = ctx.getImageData(0, 0, w, h).data;
+      const slots = detectTransparentSlots(finalData, w, h);
+
+      const holeBox = slots.length > 0
+        ? slots[0]
+        : { x: 0, y: 0, w: 1, h: 1 };
+
+      return {
+        dataUrl: canvas.toDataURL('image/png'),
+        width: w,
+        height: h,
+        aspectRatio: w / h,
+        holeBox,
+        slots
+      };
+    }
+
+    async function getPreparedFrame(frame) {
+      if (!frame) return null;
+      if (state.preparedCache[frame.id]) return state.preparedCache[frame.id];
+
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => {
+          const info = prepareFrameData(img);
+          const readyImg = new Image();
+          readyImg.onload = () => {
+            const full = { ...frame, ...info, imageElement: readyImg };
+            state.preparedCache[frame.id] = full;
+            resolve(full);
+          };
+          readyImg.src = info.dataUrl;
+        };
+        img.onerror = () => resolve(null);
+        img.src = frame.src;
+      });
+    }
+
+    async function adjustCameraToFrame() {
+      const container = document.getElementById('camera-container');
+      const overlay = document.getElementById('live-frame-overlay');
+      const stage = document.getElementById('camera-stage');
+
+      const stageW = stage.clientWidth || window.innerWidth * 0.9;
+      const stageH = stage.clientHeight || window.innerHeight * 0.62;
+
+      const chosen = state.uploadedFrames.find(f => f.id === state.selectedFrameId);
+      if (!chosen) {
+        overlay.style.display = 'none';
+        overlay.src = '';
+        const ratio = 4 / 3;
+        let w = stageW * 0.92;
+        let h = w / ratio;
+        if (h > stageH * 0.95) {
+          h = stageH * 0.95;
+          w = h * ratio;
+        }
+        container.style.width = `${Math.round(w)}px`;
+        container.style.height = `${Math.round(h)}px`;
+        return;
+      }
+
+      const prep = await getPreparedFrame(chosen);
+      if (!prep) return;
+
+      overlay.src = prep.dataUrl;
+      overlay.style.display = 'block';
+
+      const ratio = prep.aspectRatio;
+      let w = stageW * 0.94;
+      let h = w / ratio;
+      if (h > stageH * 0.96) {
+        h = stageH * 0.96;
+        w = h * ratio;
+      }
+      container.style.width = `${Math.round(w)}px`;
+      container.style.height = `${Math.round(h)}px`;
+    }
+
+    window.addEventListener('resize', () => {
+      if (document.getElementById('screen-camera').classList.contains('active')) {
+        adjustCameraToFrame();
+      }
+    });
+
+    function showScreen(id) {
+      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+      if (id === 'screen-camera') {
+        setTimeout(adjustCameraToFrame, 40);
+      }
+    }
+
+    async function startCamera() {
+      if (state.stream) {
+        state.stream.getTracks().forEach(t => t.stop());
+      }
+      const constraints = {
+        video: state.config.selectedDeviceId
+          ? { deviceId: { exact: state.config.selectedDeviceId }, width: { ideal: 1920 }, height: { ideal: 1080 } }
+          : { facingMode: 'user', width: { ideal: 1920 }, height: { ideal: 1080 } },
+        audio: false
+      };
+      try {
+        state.stream = await navigator.mediaDevices.getUserMedia(constraints);
+        const video = document.getElementById('video-preview');
+        video.srcObject = state.stream;
+        video.classList.toggle('no-mirror', !state.config.mirror);
+        await populateCameraList();
+      } catch (e) {
+        alert('Revisa los permisos de cámara en la tablet.');
+      }
+    }
+
+    async function populateCameraList() {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return;
+      const devices = await navigator.mediaDevices.enumerateDevices();
+      const cams = devices.filter(d => d.kind === 'videoinput');
+      const sel = document.getElementById('admin-camera-select');
+      sel.innerHTML = '';
+      cams.forEach((d, idx) => {
+        const opt = document.createElement('option');
+        opt.value = d.deviceId;
+        opt.textContent = d.label || `Cámara ${idx + 1}`;
+        if (d.deviceId === state.config.selectedDeviceId) opt.selected = true;
+        sel.appendChild(opt);
+      });
+    }
+
+    function renderFramesDrawer() {
+      const tabsEl = document.getElementById('frame-folder-tabs');
+      tabsEl.innerHTML = '';
+      FOLDERS.forEach(folder => {
+        const btn = document.createElement('button');
+        btn.className = 'folder-tab' + (state.activeFolder === folder ? ' active' : '');
+        btn.textContent = folder === 'Todas' ? 'Todas' : `📁 ${folder}`;
+        btn.onclick = () => {
+          state.activeFolder = folder;
+          renderFramesDrawer();
+        };
+        tabsEl.appendChild(btn);
+      });
+
+      const listEl = document.getElementById('frame-list');
+      listEl.innerHTML = '';
+
+      const noneCard = document.createElement('div');
+      noneCard.className = 'frame-thumb-card' + (!state.selectedFrameId ? ' active' : '');
+      noneCard.innerHTML = `
+        <div class="frame-thumb-box" style="font-size:20px;">🚫</div>
+        <div class="frame-thumb-label">Sin marco</div>
+      `;
+      noneCard.onclick = () => {
+        state.selectedFrameId = null;
+        renderFramesDrawer();
+        adjustCameraToFrame();
+      };
+      listEl.appendChild(noneCard);
+
+      const items = state.activeFolder === 'Todas'
+        ? state.uploadedFrames
+        : state.uploadedFrames.filter(f => f.folder === state.activeFolder);
+
+      if (items.length === 0) {
+        const msg = document.createElement('span');
+        msg.style.fontSize = '12px';
+        msg.style.color = '#777';
+        msg.textContent = 'Sube tus marcos desde ⚙️ Admin.';
+        listEl.appendChild(msg);
+        return;
+      }
+
+      items.forEach(frame => {
+        const card = document.createElement('div');
+        card.className = 'frame-thumb-card' + (state.selectedFrameId === frame.id ? ' active' : '');
+        card.innerHTML = `
+          <div class="frame-thumb-box"><img src="${frame.src}" alt="${frame.name}" /></div>
+          <div class="frame-thumb-label">${frame.name}</div>
+        `;
+        card.onclick = () => {
+          state.selectedFrameId = frame.id;
+          renderFramesDrawer();
+          adjustCameraToFrame();
+        };
+        listEl.appendChild(card);
+      });
+    }
+
+    function renderFiltersDrawer() {
+      const listEl = document.getElementById('filter-list');
+      listEl.innerHTML = '';
+      FILTERS.forEach(f => {
+        const btn = document.createElement('button');
+        btn.className = 'chip-btn' + (state.selectedFilter.id === f.id ? ' active' : '');
+        btn.textContent = f.name;
+        btn.onclick = () => {
+          state.selectedFilter = f;
+          document.getElementById('video-preview').style.filter = f.css;
+          renderFiltersDrawer();
+        };
+        listEl.appendChild(btn);
+      });
+    }
+
+    function updateShotCounter() {
+      const cur = Math.min(state.capturedPhotos.length + 1, state.totalShots);
+      document.getElementById('shot-counter').textContent = `Foto ${cur} de ${state.totalShots}`;
+    }
+
+    function triggerFlash() {
+      const flash = document.getElementById('flash-overlay');
+      flash.style.opacity = '0.9';
+      setTimeout(() => { flash.style.opacity = '0'; }, 140);
+    }
+
+    function takePhotoCanvas() {
+      const video = document.getElementById('video-preview');
+      const vw = video.videoWidth || 1280;
+      const vh = video.videoHeight || 720;
+      const cap = document.createElement('canvas');
+      cap.width = vw;
+      cap.height = vh;
+      const ctx = cap.getContext('2d');
+      ctx.save();
+      if (state.config.mirror) {
+        ctx.translate(vw, 0);
+        ctx.scale(-1, 1);
+      }
+      ctx.filter = state.selectedFilter.css;
+      ctx.drawImage(video, 0, 0, vw, vh);
+      ctx.restore();
+      return cap;
+    }
+
+    async function runCapture() {
+      if (state.isCapturing) return;
+      state.isCapturing = true;
+      document.getElementById('btn-shutter').disabled = true;
+
+      const cd = document.getElementById('countdown-overlay');
+      const secs = parseInt(state.config.timerSeconds, 10);
+
+      if (secs > 0) {
+        cd.style.display = 'flex';
+        for (let s = secs; s >= 1; s--) {
+          cd.textContent = s;
+          await new Promise(r => setTimeout(r, 900));
+        }
+        cd.style.display = 'none';
+      }
+
+      triggerFlash();
+      state.capturedPhotos.push(takePhotoCanvas());
+
+      if (state.capturedPhotos.length < state.totalShots) {
+        updateShotCounter();
+        state.isCapturing = false;
+        document.getElementById('btn-shutter').disabled = false;
+        setTimeout(runCapture, 700);
+      } else {
+        state.isCapturing = false;
+        document.getElementById('btn-shutter').disabled = false;
+        await buildResult();
+        showScreen('screen-result');
+      }
+    }
+
+    function drawCover(ctx, img, dx, dy, dw, dh) {
+      const sRatio = img.width / img.height;
+      const dRatio = dw / dh;
+      let sx = 0, sy = 0, sw = img.width, sh = img.height;
+      if (sRatio > dRatio) {
+        sw = img.height * dRatio;
+        sx = (img.width - sw) / 2;
+      } else {
+        sh = img.width / dRatio;
+        sy = (img.height - sh) / 2;
+      }
+      ctx.drawImage(img, sx, sy, sw, sh, dx, dy, dw, dh);
+    }
+
+    function drawContain(ctx, frameImg, dx, dy, dw, dh) {
+      const fRatio = frameImg.width / frameImg.height;
+      const dRatio = dw / dh;
+      let w = dw, h = dh, x = dx, y = dy;
+      if (fRatio > dRatio) {
+        h = dw / fRatio;
+        y = dy + (dh - h) / 2;
+      } else {
+        w = dh * fRatio;
+        x = dx + (dw - w) / 2;
+      }
+      ctx.drawImage(frameImg, x, y, w, h);
+    }
+
+    /* Dibuja las 4 fotos en los 4 huecos detectados del marco */
+    function drawMultiSlotFrame(ctx, frame, photos, canvasW, canvasH) {
+      const slots = frame.slots && frame.slots.length > 0 ? frame.slots : [{ x: 0, y: 0, w: 1, h: 1 }];
+
+      for (let i = 0; i < photos.length; i++) {
+        const slot = slots[i] || slots[slots.length - 1];
+        const padX = canvasW * 0.012;
+        const padY = canvasH * 0.012;
+        const fx = Math.max(0, slot.x * canvasW - padX);
+        const fy = Math.max(0, slot.y * canvasH - padY);
+        const fw = Math.min(canvasW - fx, slot.w * canvasW + padX * 2);
+        const fh = Math.min(canvasH - fy, slot.h * canvasH + padY * 2);
+        drawCover(ctx, photos[i], fx, fy, fw, fh);
+      }
+
+      ctx.drawImage(frame.imageElement, 0, 0, canvasW, canvasH);
+    }
+
+    async function buildResult() {
+      const canvas = document.getElementById('final-canvas');
+      const ctx = canvas.getContext('2d');
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+
+      const chosen = state.uploadedFrames.find(f => f.id === state.selectedFrameId);
+      const frame = chosen ? await getPreparedFrame(chosen) : null;
+      const today = new Date().toLocaleDateString('es-MX', { day: '2-digit', month: 'short', year: 'numeric' });
+      const title = state.config.eventTitle || 'ProPhotoBooth';
+      const fontFamily = getComputedStyle(document.body).getPropertyValue('--custom-font');
+
+      const hasFourSlots = frame && frame.slots && frame.slots.length >= 4 && state.mode !== 'single';
+
+      if (hasFourSlots) {
+        const base = 2000;
+        if (frame.aspectRatio >= 1) {
+          canvas.width = base;
+          canvas.height = Math.round(base / frame.aspectRatio);
+        } else {
+          canvas.height = base;
+          canvas.width = Math.round(base * frame.aspectRatio);
+        }
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        drawMultiSlotFrame(ctx, frame, state.capturedPhotos, canvas.width, canvas.height);
+        return;
+      }
+
+      if (state.mode === 'single') {
+        if (frame && frame.imageElement) {
+          const base = 1800;
+          if (frame.aspectRatio >= 1) {
+            canvas.width = base;
+            canvas.height = Math.round(base / frame.aspectRatio);
+          } else {
+            canvas.height = base;
+            canvas.width = Math.round(base * frame.aspectRatio);
+          }
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+          const hb = frame.holeBox;
+          const padX = canvas.width * 0.015;
+          const padY = canvas.height * 0.015;
+          const fx = Math.max(0, hb.x * canvas.width - padX);
+          const fy = Math.max(0, hb.y * canvas.height - padY);
+          const fw = Math.min(canvas.width - fx, hb.w * canvas.width + padX * 2);
+          const fh = Math.min(canvas.height - fy, hb.h * canvas.height + padY * 2);
+
+          drawCover(ctx, state.capturedPhotos[0], fx, fy, fw, fh);
+          ctx.drawImage(frame.imageElement, 0, 0, canvas.width, canvas.height);
+        } else {
+          canvas.width = 1600;
+          canvas.height = 1200;
+          drawCover(ctx, state.capturedPhotos[0], 0, 0, canvas.width, canvas.height);
+        }
+      } else if (state.mode === 'strip') {
+        const slotW = 860;
+        const slotH = frame ? Math.round(slotW / Math.max(0.65, Math.min(1.4, frame.aspectRatio))) : 620;
+        const margin = 44;
+        const footerH = 185;
+        canvas.width = slotW + margin * 2;
+        canvas.height = margin + (slotH + margin) * 4 + footerH;
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        for (let i = 0; i < 4; i++) {
+          const y = margin + i * (slotH + margin);
+          if (state.capturedPhotos[i]) drawCover(ctx, state.capturedPhotos[i], margin, y, slotW, slotH);
+          if (frame && frame.imageElement) drawContain(ctx, frame.imageElement, margin, y, slotW, slotH);
+        }
+
+        ctx.fillStyle = state.config.accentColor;
+        ctx.textAlign = 'center';
+        ctx.font = `bold 42px ${fontFamily}`;
+        ctx.fillText(title, canvas.width / 2, canvas.height - 92);
+        ctx.fillStyle = '#777';
+        ctx.font = `26px ${fontFamily}`;
+        ctx.fillText(today, canvas.width / 2, canvas.height - 44);
+      } else if (state.mode === 'grid') {
+        const slotW = 860;
+        const slotH = frame ? Math.round(slotW / Math.max(0.7, Math.min(1.4, frame.aspectRatio))) : 660;
+        const margin = 46;
+        const footerH = 145;
+        canvas.width = slotW * 2 + margin * 3;
+        canvas.height = slotH * 2 + margin * 3 + footerH;
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        for (let i = 0; i < 4; i++) {
+          const x = margin + (i % 2) * (slotW + margin);
+          const y = margin + Math.floor(i / 2) * (slotH + margin);
+          if (state.capturedPhotos[i]) drawCover(ctx, state.capturedPhotos[i], x, y, slotW, slotH);
+          if (frame && frame.imageElement) drawContain(ctx, frame.imageElement, x, y, slotW, slotH);
+        }
+
+        ctx.fillStyle = state.config.accentColor;
+        ctx.textAlign = 'center';
+        ctx.font = `bold 44px ${fontFamily}`;
+        ctx.fillText(`${title} • ${today}`, canvas.width / 2, canvas.height - 56);
+      }
+    }
+
+    async function saveData() {
+      try {
+        const lightConfig = {
+          eventTitle: state.config.eventTitle,
+          welcomeSub: state.config.welcomeSub,
+          timerSeconds: state.config.timerSeconds,
+          accentColor: state.config.accentColor,
+          bgPrimary: state.config.bgPrimary,
+          selectedDeviceId: state.config.selectedDeviceId,
+          mirror: state.config.mirror
+        };
+        localStorage.setItem('ppb_cfg_light_v1', JSON.stringify(lightConfig));
+        await vaultSet('uploadedFrames', state.uploadedFrames);
+        await vaultSet('bgImage', state.config.bgImage || '');
+        await vaultSet('customFontData', state.config.customFontData || '');
+      } catch (e) {
+        alert('No se pudo guardar un archivo. Intenta con una imagen un poco más ligera.');
+      }
+    }
+
+    function applyFont(dataUrl) {
+      if (!dataUrl) {
+        document.documentElement.style.setProperty('--custom-font', "'Segoe UI', Roboto, Helvetica, Arial, sans-serif");
+        document.getElementById('font-status').textContent = 'Fuente normal activa';
+        return;
+      }
+      const ff = new FontFace('CustomEventFont', `url(${dataUrl})`);
+      ff.load().then(loaded => {
+        document.fonts.add(loaded);
+        document.documentElement.style.setProperty('--custom-font', "'CustomEventFont', sans-serif");
+        document.getElementById('font-status').textContent = 'Fuente personalizada lista ✅';
+      });
+    }
+
+    function refreshUI() {
+      document.getElementById('display-event-title').textContent = state.config.eventTitle || 'ProPhotoBooth';
+      document.getElementById('display-welcome-sub').textContent = state.config.welcomeSub || "Let's make your memories last.";
+      document.getElementById('admin-event-title').value = state.config.eventTitle;
+      document.getElementById('admin-welcome-sub').value = state.config.welcomeSub;
+      document.getElementById('admin-timer').value = String(state.config.timerSeconds);
+      document.getElementById('btn-toggle-mirror').textContent = `🪞 Espejo: ${state.config.mirror ? 'Activado' : 'Desactivado'}`;
+      document.getElementById('screen-welcome').style.backgroundImage = state.config.bgImage ? `url(${state.config.bgImage})` : 'none';
+      document.documentElement.style.setProperty('--accent-color', state.config.accentColor);
+      document.documentElement.style.setProperty('--bg-primary', state.config.bgPrimary);
+      applyFont(state.config.customFontData);
+      document.getElementById('frames-status').textContent = `${state.uploadedFrames.length} marcos guardados en bóveda`;
+    }
+
+    async function loadData() {
+      try {
+        await openVaultDB();
+
+        const lightCfg = localStorage.getItem('ppb_cfg_light_v1');
+        if (lightCfg) {
+          Object.assign(state.config, JSON.parse(lightCfg));
+        } else {
+          const oldCfg = localStorage.getItem('ppb_cfg_simple_v1');
+          if (oldCfg) Object.assign(state.config, JSON.parse(oldCfg));
+        }
+
+        let framesFromVault = await vaultGet('uploadedFrames');
+        if (!framesFromVault) {
+          const oldFrames = localStorage.getItem('ppb_frames_simple_v1');
+          if (oldFrames) {
+            framesFromVault = JSON.parse(oldFrames);
+            await vaultSet('uploadedFrames', framesFromVault);
+          }
+        }
+        if (Array.isArray(framesFromVault)) {
+          state.uploadedFrames = framesFromVault;
+        }
+
+        const bgVault = await vaultGet('bgImage');
+        if (bgVault) state.config.bgImage = bgVault;
+
+        const fontVault = await vaultGet('customFontData');
+        if (fontVault) state.config.customFontData = fontVault;
+
+        localStorage.removeItem('ppb_cfg_simple_v1');
+        localStorage.removeItem('ppb_frames_simple_v1');
+      } catch (e) {}
+      refreshUI();
+    }
+
+    /* Eventos */
+    document.getElementById('btn-start').onclick = () => showScreen('screen-mode');
+    document.getElementById('btn-back-welcome').onclick = () => showScreen('screen-welcome');
+    document.getElementById('btn-back-mode').onclick = () => showScreen('screen-mode');
+
+    document.querySelectorAll('.mode-card').forEach(card => {
+      card.onclick = async () => {
+        state.mode = card.dataset.mode;
+        state.totalShots = parseInt(card.dataset.shots, 10);
+        state.capturedPhotos = [];
+        updateShotCounter();
+        renderFramesDrawer();
+        renderFiltersDrawer();
+        showScreen('screen-camera');
+        await startCamera();
+      };
+    });
+
+    document.getElementById('toggle-frames').onclick = () => {
+      document.getElementById('drawer-filters').classList.remove('open');
+      document.getElementById('drawer-frames').classList.toggle('open');
+    };
+
+    document.getElementById('toggle-filters').onclick = () => {
+      document.getElementById('drawer-frames').classList.remove('open');
+      document.getElementById('drawer-filters').classList.toggle('open');
+    };
+
+    document.getElementById('btn-shutter').onclick = () => {
+      state.capturedPhotos = [];
+      runCapture();
+    };
+
+    document.getElementById('btn-retake').onclick = () => {
+      state.capturedPhotos = [];
+      updateShotCounter();
+      showScreen('screen-camera');
+    };
+
+    document.getElementById('btn-finish').onclick = () => {
+      state.capturedPhotos = [];
+      showScreen('screen-welcome');
+    };
+
+    document.getElementById('btn-download').onclick = () => {
+      const link = document.createElement('a');
+      link.download = `ProPhotoBooth_${Date.now()}.png`;
+      link.href = document.getElementById('final-canvas').toDataURL('image/png');
+      link.click();
+    };
+
+    document.getElementById('btn-open-admin').onclick = () => {
+      populateCameraList();
+      document.getElementById('admin-modal').classList.add('open');
+    };
+
+    document.getElementById('btn-close-admin').onclick = async () => {
+      state.config.eventTitle = document.getElementById('admin-event-title').value.trim() || 'ProPhotoBooth';
+      state.config.welcomeSub = document.getElementById('admin-welcome-sub').value.trim() || "Let's make your memories last.";
+      state.config.timerSeconds = parseInt(document.getElementById('admin-timer').value, 10);
+      await saveData();
+      refreshUI();
+      document.getElementById('admin-modal').classList.remove('open');
+    };
+
+    document.getElementById('btn-trigger-frames').onclick = () => document.getElementById('admin-upload-frames').click();
+    document.getElementById('admin-upload-frames').onchange = async (e) => {
+      const files = Array.from(e.target.files || []);
+      const folder = document.getElementById('admin-upload-folder').value;
+      for (const file of files) {
+        const rawUrl = await new Promise(res => {
+          const r = new FileReader();
+          r.onload = () => res(r.result);
+          r.readAsDataURL(file);
+        });
+        const img = await new Promise(res => {
+          const im = new Image();
+          im.onload = () => res(im);
+          im.src = rawUrl;
+        });
+        const cleaned = prepareFrameData(img);
+        state.uploadedFrames.push({
+          id: 'fr-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+          name: file.name.replace(/\.[^/.]+$/, '').slice(0, 18) || 'Marco',
+          folder,
+          src: cleaned.dataUrl
+        });
+      }
+      await saveData();
+      refreshUI();
+      renderFramesDrawer();
+      e.target.value = '';
+    };
+
+    document.getElementById('btn-clear-frames').onclick = async () => {
+      state.uploadedFrames = [];
+      state.selectedFrameId = null;
+      state.preparedCache = {};
+      await saveData();
+      refreshUI();
+      renderFramesDrawer();
+    };
+
+    document.getElementById('btn-trigger-bg').onclick = () => document.getElementById('admin-upload-bg').click();
+    document.getElementById('admin-upload-bg').onchange = async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const r = new FileReader();
+      r.onload = async () => {
+        state.config.bgImage = r.result;
+        await saveData();
+        refreshUI();
+      };
+      r.readAsDataURL(file);
+    };
+
+    document.getElementById('btn-reset-bg').onclick = async () => {
+      state.config.bgImage = '';
+      await saveData();
+      refreshUI();
+    };
+
+    document.getElementById('btn-trigger-font').onclick = () => document.getElementById('admin-upload-font').click();
+    document.getElementById('admin-upload-font').onchange = async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const r = new FileReader();
+      r.onload = async () => {
+        state.config.customFontData = r.result;
+        await saveData();
+        refreshUI();
+      };
+      r.readAsDataURL(file);
+    };
+
+    document.getElementById('btn-reset-font').onclick = async () => {
+      state.config.customFontData = '';
+      await saveData();
+      refreshUI();
+    };
+
+    document.getElementById('btn-refresh-cameras').onclick = populateCameraList;
+    document.getElementById('admin-camera-select').onchange = async (e) => {
+      state.config.selectedDeviceId = e.target.value;
+      await saveData();
+      if (state.stream) startCamera();
+    };
+
+    document.getElementById('btn-toggle-mirror').onclick = async () => {
+      state.config.mirror = !state.config.mirror;
+      document.getElementById('video-preview').classList.toggle('no-mirror', !state.config.mirror);
+      await saveData();
+      refreshUI();
+    };
+
+    loadData();
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('sw.js').catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
