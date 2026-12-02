@@ -1475,11 +1475,45 @@
       showScreen('screen-welcome');
     };
 
-    document.getElementById('btn-download').onclick = () => {
-      const link = document.createElement('a');
-      link.download = `ProPhotoBooth_${Date.now()}.png`;
-      link.href = document.getElementById('final-canvas').toDataURL('image/png');
-      link.click();
+    document.getElementById('btn-download').onclick = async () => {
+      const canvas = document.getElementById('final-canvas');
+      const fileName = `ProPhotoBooth_${Date.now()}.png`;
+
+      canvas.toBlob(async (blob) => {
+        if (!blob) {
+          alert('No se pudo preparar la imagen para guardar.');
+          return;
+        }
+
+        // 1. Intenta descargar mediante Blob URL (funciona en Chrome y la mayoría de navegadores)
+        try {
+          const blobUrl = URL.createObjectURL(blob);
+          const link = document.createElement('a');
+          link.href = blobUrl;
+          link.download = fileName;
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+          setTimeout(() => URL.revokeObjectURL(blobUrl), 5000);
+        } catch (e) {}
+
+        // 2. En Android WebView / APK donde <a download> se ignora, abre compartir/guardar imagen
+        const isStandaloneOrWebView = window.matchMedia('(display-mode: standalone)').matches || /wv/.test(navigator.userAgent);
+        if (isStandaloneOrWebView && navigator.canShare) {
+          const file = new File([blob], fileName, { type: 'image/png' });
+          if (navigator.canShare({ files: [file] })) {
+            try {
+              await navigator.share({
+                files: [file],
+                title: fileName
+              });
+              return;
+            } catch (err) {
+              // Usuario canceló o no soportado
+            }
+          }
+        }
+      }, 'image/png');
     };
 
     document.getElementById('btn-open-admin').onclick = () => {
