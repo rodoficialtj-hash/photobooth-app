@@ -437,18 +437,33 @@
       min-height: 0;
       width: 100%;
       display: flex;
+      flex-direction: column;
       align-items: center;
       justify-content: center;
       overflow: hidden;
       padding: 8px;
+      gap: 8px;
     }
 
     #final-canvas {
+      display: none;
+    }
+
+    #final-img {
       max-width: 100%;
-      max-height: 72vh;
+      max-height: 68vh;
       border-radius: 12px;
       box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18);
       background: #fff;
+      user-select: auto;
+      -webkit-user-select: auto;
+      -webkit-touch-callout: default;
+    }
+
+    .save-hint {
+      font-size: 12px;
+      color: var(--text-muted);
+      text-align: center;
     }
 
     .result-actions {
@@ -633,6 +648,8 @@
     <h3 style="font-size: 20px; font-weight: 800;">¡Tu foto quedó lista!</h3>
     <div class="result-preview-area">
       <canvas id="final-canvas"></canvas>
+      <img id="final-img" alt="Foto final lista" />
+      <p class="save-hint">Toca <b>Guardar Foto</b> o mantén presionada la imagen para guardarla en tu galería</p>
     </div>
     <div class="result-actions">
       <button id="btn-retake" class="btn-ghost">🔄 Repetir</button>
@@ -735,6 +752,7 @@
       preparedCache: {},
       stream: null,
       isCapturing: false,
+      lastResultDataUrl: '',
       config: {
         eventTitle: 'ProPhotoBooth',
         welcomeSub: "Let's make your memories last.",
@@ -1245,6 +1263,7 @@
 
     async function buildResult() {
       const canvas = document.getElementById('final-canvas');
+      const finalImg = document.getElementById('final-img');
       const ctx = canvas.getContext('2d');
       ctx.imageSmoothingEnabled = true;
       ctx.imageSmoothingQuality = 'high';
@@ -1269,10 +1288,7 @@
         ctx.fillStyle = '#ffffff';
         ctx.fillRect(0, 0, canvas.width, canvas.height);
         drawMultiSlotFrame(ctx, frame, state.capturedPhotos, canvas.width, canvas.height);
-        return;
-      }
-
-      if (state.mode === 'single') {
+      } else if (state.mode === 'single') {
         if (frame && frame.imageElement) {
           const base = 1800;
           if (frame.aspectRatio >= 1) {
@@ -1345,6 +1361,9 @@
         ctx.font = `bold 44px ${fontFamily}`;
         ctx.fillText(`${title} • ${today}`, canvas.width / 2, canvas.height - 56);
       }
+
+      state.lastResultDataUrl = canvas.toDataURL('image/png');
+      finalImg.src = state.lastResultDataUrl;
     }
 
     async function saveData() {
@@ -1477,15 +1496,31 @@
 
     document.getElementById('btn-download').onclick = async () => {
       const canvas = document.getElementById('final-canvas');
+      const dataUrl = state.lastResultDataUrl || canvas.toDataURL('image/png');
       const fileName = `ProPhotoBooth_${Date.now()}.png`;
+      let savedNative = false;
 
-      canvas.toBlob(async (blob) => {
-        if (!blob) {
-          alert('No se pudo preparar la imagen para guardar.');
-          return;
+      // 1. Si corre en APK de Capacitor con plugin Filesystem, guarda en almacenamiento del dispositivo
+      try {
+        const cap = window.Capacitor;
+        const fs = cap && cap.Plugins && cap.Plugins.Filesystem;
+        if (fs && fs.writeFile) {
+          const base64Data = dataUrl.split(',')[1];
+          await fs.writeFile({
+            path: `ProPhotoBooth/${fileName}`,
+            data: base64Data,
+            directory: 'DOCUMENTS',
+            recursive: true
+          });
+          savedNative = true;
+          alert(`¡Foto guardada en Documentos/ProPhotoBooth/${fileName}!`);
         }
+      } catch (err) {}
 
-        // 1. Intenta descargar mediante Blob URL (funciona en Chrome y la mayoría de navegadores)
+      // 2. Descarga estándar en navegador / PWA
+      canvas.toBlob(async (blob) => {
+        if (!blob) return;
+
         try {
           const blobUrl = URL.createObjectURL(blob);
           const link = document.createElement('a');
@@ -1497,21 +1532,22 @@
           setTimeout(() => URL.revokeObjectURL(blobUrl), 5000);
         } catch (e) {}
 
-        // 2. En Android WebView / APK donde <a download> se ignora, abre compartir/guardar imagen
-        const isStandaloneOrWebView = window.matchMedia('(display-mode: standalone)').matches || /wv/.test(navigator.userAgent);
-        if (isStandaloneOrWebView && navigator.canShare) {
-          const file = new File([blob], fileName, { type: 'image/png' });
-          if (navigator.canShare({ files: [file] })) {
-            try {
+        // 3. Si es APK sin plugin Filesystem o PWA instalada, abre el menú de Compartir / Guardar de Android
+        if (!savedNative && navigator.share) {
+          try {
+            const file = new File([blob], fileName, { type: 'image/png' });
+            if (!navigator.canShare || navigator.canShare({ files: [file] })) {
               await navigator.share({
                 files: [file],
                 title: fileName
               });
               return;
-            } catch (err) {
-              // Usuario canceló o no soportado
             }
-          }
+          } catch (err) {}
+        }
+
+        if (!savedNative) {
+          alert('Si la descarga automática no apareció, mantén presionada la foto en pantalla 1 segundo y elige "Descargar imagen" o "Guardar".');
         }
       }, 'image/png');
     };
