@@ -24,21 +24,29 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Install dependencies and add Android
+      - name: Install dependencies and sync Capacitor
         run: |
           npm install
-          npx cap add android
           npx cap sync android
 
-      - name: Add Camera permissions to AndroidManifest.xml
+      - name: Add Camera and Storage permissions to AndroidManifest.xml
         run: |
           node -e '
           const fs = require("fs");
           const p = "android/app/src/main/AndroidManifest.xml";
           let xml = fs.readFileSync(p, "utf8");
-          const perms = "\n    <uses-permission android:name=\"android.permission.CAMERA\" />\n    <uses-feature android:name=\"android.hardware.camera\" android:required=\"false\" />\n";
+          let addPerms = "";
           if (!xml.includes("android.permission.CAMERA")) {
-            xml = xml.replace("<application", perms + "    <application");
+            addPerms += "    <uses-permission android:name=\"android.permission.CAMERA\" />\n    <uses-feature android:name=\"android.hardware.camera\" android:required=\"false\" />\n";
+          }
+          if (!xml.includes("android.permission.READ_EXTERNAL_STORAGE")) {
+            addPerms += "    <uses-permission android:name=\"android.permission.READ_EXTERNAL_STORAGE\" />\n";
+          }
+          if (!xml.includes("android.permission.WRITE_EXTERNAL_STORAGE")) {
+            addPerms += "    <uses-permission android:name=\"android.permission.WRITE_EXTERNAL_STORAGE\" android:maxSdkVersion=\"28\" />\n";
+          }
+          if (addPerms) {
+            xml = xml.replace("<application", addPerms + "    <application");
             fs.writeFileSync(p, xml, "utf8");
           }
           '
