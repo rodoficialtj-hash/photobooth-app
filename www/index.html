@@ -1057,9 +1057,7 @@
         video.srcObject = state.stream;
         video.classList.toggle('no-mirror', !state.config.mirror);
         await populateCameraList();
-      } catch (e) {
-        alert('Revisa los permisos de cámara en la tablet.');
-      }
+      } catch (e) {}
     }
 
     async function populateCameraList() {
@@ -1362,7 +1360,7 @@
         ctx.fillText(`${title} • ${today}`, canvas.width / 2, canvas.height - 56);
       }
 
-      state.lastResultDataUrl = canvas.toDataURL('image/png');
+      state.lastResultDataUrl = canvas.toDataURL('image/jpeg', 0.92);
       finalImg.src = state.lastResultDataUrl;
     }
 
@@ -1381,9 +1379,7 @@
         await vaultSet('uploadedFrames', state.uploadedFrames);
         await vaultSet('bgImage', state.config.bgImage || '');
         await vaultSet('customFontData', state.config.customFontData || '');
-      } catch (e) {
-        alert('No se pudo guardar un archivo. Intenta con una imagen un poco más ligera.');
-      }
+      } catch (e) {}
     }
 
     function applyFont(dataUrl) {
@@ -1496,11 +1492,9 @@
 
     document.getElementById('btn-download').onclick = async () => {
       const canvas = document.getElementById('final-canvas');
-      const dataUrl = state.lastResultDataUrl || canvas.toDataURL('image/png');
-      const fileName = `ProPhotoBooth_${Date.now()}.png`;
-      let savedNative = false;
+      const dataUrl = state.lastResultDataUrl || canvas.toDataURL('image/jpeg', 0.92);
+      const fileName = `ProPhotoBooth_${Date.now()}.jpg`;
 
-      // 1. Si corre en APK de Capacitor con plugin Filesystem, guarda en almacenamiento del dispositivo
       try {
         const cap = window.Capacitor;
         const fs = cap && cap.Plugins && cap.Plugins.Filesystem;
@@ -1512,12 +1506,10 @@
             directory: 'DOCUMENTS',
             recursive: true
           });
-          savedNative = true;
-          alert(`¡Foto guardada en Documentos/ProPhotoBooth/${fileName}!`);
+          return;
         }
       } catch (err) {}
 
-      // 2. Descarga estándar en navegador / PWA
       canvas.toBlob(async (blob) => {
         if (!blob) return;
 
@@ -1532,24 +1524,18 @@
           setTimeout(() => URL.revokeObjectURL(blobUrl), 5000);
         } catch (e) {}
 
-        // 3. Si es APK sin plugin Filesystem o PWA instalada, abre el menú de Compartir / Guardar de Android
-        if (!savedNative && navigator.share) {
+        if (navigator.share) {
           try {
-            const file = new File([blob], fileName, { type: 'image/png' });
+            const file = new File([blob], fileName, { type: 'image/jpeg' });
             if (!navigator.canShare || navigator.canShare({ files: [file] })) {
               await navigator.share({
                 files: [file],
                 title: fileName
               });
-              return;
             }
           } catch (err) {}
         }
-
-        if (!savedNative) {
-          alert('Si la descarga automática no apareció, mantén presionada la foto en pantalla 1 segundo y elige "Descargar imagen" o "Guardar".');
-        }
-      }, 'image/png');
+      }, 'image/jpeg', 0.92);
     };
 
     document.getElementById('btn-open-admin').onclick = () => {
