@@ -649,7 +649,7 @@
     <div class="result-preview-area">
       <canvas id="final-canvas"></canvas>
       <img id="final-img" alt="Foto final lista" />
-      <p class="save-hint">Toca <b>Guardar Foto</b> o mantén presionada la imagen para guardarla en tu galería</p>
+      <p class="save-hint">Toca <b>Guardar Foto</b> para guardarla en tu dispositivo</p>
     </div>
     <div class="result-actions">
       <button id="btn-retake" class="btn-ghost">🔄 Repetir</button>
@@ -812,7 +812,6 @@
       });
     }
 
-    /* Detecta huecos transparentes (1 hueco o hasta 4 huecos en marcos de 4 espacios) */
     function detectTransparentSlots(data, w, h) {
       const cols = 64;
       const rows = 64;
@@ -1241,7 +1240,6 @@
       ctx.drawImage(frameImg, x, y, w, h);
     }
 
-    /* Dibuja las 4 fotos en los 4 huecos detectados del marco */
     function drawMultiSlotFrame(ctx, frame, photos, canvasW, canvasH) {
       const slots = frame.slots && frame.slots.length > 0 ? frame.slots : [{ x: 0, y: 0, w: 1, h: 1 }];
 
@@ -1493,47 +1491,47 @@
     document.getElementById('btn-download').onclick = async () => {
       const canvas = document.getElementById('final-canvas');
       const dataUrl = state.lastResultDataUrl || canvas.toDataURL('image/jpeg', 0.92);
+      const base64Data = dataUrl.split(',')[1];
       const fileName = `ProPhotoBooth_${Date.now()}.jpg`;
 
-      try {
-        const cap = window.Capacitor;
-        const fs = cap && cap.Plugins && cap.Plugins.Filesystem;
-        if (fs && fs.writeFile) {
-          const base64Data = dataUrl.split(',')[1];
+      const cap = window.Capacitor;
+      const fs = cap && cap.Plugins && cap.Plugins.Filesystem;
+
+      if (fs && fs.writeFile) {
+        try {
           await fs.writeFile({
-            path: `ProPhotoBooth/${fileName}`,
+            path: `Pictures/ProPhotoBooth/${fileName}`,
             data: base64Data,
-            directory: 'DOCUMENTS',
+            directory: 'EXTERNAL_STORAGE',
             recursive: true
           });
+          alert(`Guardada en Pictures/ProPhotoBooth/${fileName}`);
           return;
+        } catch (err) {
+          try {
+            await fs.writeFile({
+              path: `ProPhotoBooth/${fileName}`,
+              data: base64Data,
+              directory: 'DOCUMENTS',
+              recursive: true
+            });
+            alert(`Guardada en Documentos/ProPhotoBooth/${fileName}`);
+            return;
+          } catch (err2) {
+            alert('No se pudo escribir el archivo en el APK. Revisa permisos o el plugin Filesystem.');
+          }
         }
-      } catch (err) {}
+      }
 
       canvas.toBlob(async (blob) => {
         if (!blob) return;
-
-        try {
-          const blobUrl = URL.createObjectURL(blob);
-          const link = document.createElement('a');
-          link.href = blobUrl;
-          link.download = fileName;
-          document.body.appendChild(link);
-          link.click();
-          document.body.removeChild(link);
-          setTimeout(() => URL.revokeObjectURL(blobUrl), 5000);
-        } catch (e) {}
-
         if (navigator.share) {
           try {
             const file = new File([blob], fileName, { type: 'image/jpeg' });
             if (!navigator.canShare || navigator.canShare({ files: [file] })) {
-              await navigator.share({
-                files: [file],
-                title: fileName
-              });
+              await navigator.share({ files: [file], title: fileName });
             }
-          } catch (err) {}
+          } catch (e) {}
         }
       }, 'image/jpeg', 0.92);
     };
